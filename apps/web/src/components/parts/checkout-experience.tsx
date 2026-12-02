@@ -144,11 +144,12 @@ export function CheckoutExperience({
     size,
   });
 
+  const searchEnabled = debouncedQuery.trim().length >= 2;
   const search = useQuery({
     ...orpc.deliveryPoint.search.queryOptions({
       input: { query: debouncedQuery, limit: 10 },
     }),
-    enabled: debouncedQuery.trim().length >= 2,
+    enabled: searchEnabled,
   });
 
   const quoteInput =
@@ -217,6 +218,8 @@ export function CheckoutExperience({
     },
   });
 
+  const orderSubmissionDisabled =
+    !quoteInput || !quote.data || quote.isError || createOrder.isPending;
   const points = search.data?.points ?? [];
   const steps = [
     { label: "Деталь", done: true },
@@ -553,8 +556,25 @@ export function CheckoutExperience({
                   <Spinner className="size-4" /> Ищем подходящие пункты…
                 </p>
               )}
-              {!search.isFetching &&
-                debouncedQuery.trim().length >= 2 &&
+              {searchEnabled && !point && search.isError && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-destructive/10 px-3 py-2 text-sm"
+                >
+                  <span>Не удалось выполнить поиск пунктов выдачи.</span>
+                  <button
+                    type="button"
+                    disabled={search.isFetching}
+                    onClick={() => void search.refetch()}
+                    className="font-medium underline underline-offset-4 disabled:opacity-50"
+                  >
+                    Повторить
+                  </button>
+                </div>
+              )}
+              {search.isSuccess &&
+                !search.isFetching &&
+                searchEnabled &&
                 points.length === 0 &&
                 !point && (
                   <p className="rounded-xl border border-dashed px-4 py-5 text-center text-sm text-muted-foreground">
@@ -680,12 +700,7 @@ export function CheckoutExperience({
               <Button
                 size="lg"
                 className="h-12 w-full text-base"
-                disabled={
-                  !quoteInput ||
-                  !quote.data ||
-                  quote.isError ||
-                  createOrder.isPending
-                }
+                disabled={orderSubmissionDisabled}
                 onClick={() => quoteInput && createOrder.mutate(quoteInput)}
               >
                 {createOrder.isPending ? (
@@ -736,7 +751,7 @@ export function CheckoutExperience({
               <Button
                 size="lg"
                 className="h-11 min-w-36"
-                disabled={createOrder.isPending}
+                disabled={orderSubmissionDisabled}
                 onClick={() => quoteInput && createOrder.mutate(quoteInput)}
               >
                 {createOrder.isPending ? "Создаем…" : "Оплатить"}
