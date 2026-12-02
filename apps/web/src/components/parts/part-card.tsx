@@ -1,6 +1,7 @@
 "use client";
 
 import type { RouterOutputs } from "@paramlab/api";
+import { paths } from "@paramlab/config";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,11 +26,11 @@ import {
 } from "@paramlab/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileBox, Minus, Plus, Repeat, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { formatNumber, formatRub } from "~/lib/format";
 import { orpc } from "~/orpc/react";
-import { CheckoutSheet } from "./checkout-sheet";
 import { MaterialSelect } from "./material-select";
 
 type Part = RouterOutputs["part"]["list"][number];
@@ -43,7 +44,7 @@ export function PartCard({ part }: { part: Part }) {
     part.lastOrder?.materialId ?? part.materialId,
   );
   const [quantity, setQuantity] = useState(part.lastOrder?.quantity ?? 1);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const checkoutHref = paths.checkout.byId(part.id, { materialId, quantity });
 
   // Масса зависит от плотности пластика — как и на сервере при оформлении.
   const massGrams = partMassFor(part, materialId);
@@ -144,11 +145,14 @@ export function PartCard({ part }: { part: Part }) {
           <Button
             variant="secondary"
             className="h-auto min-h-9 justify-start py-2 text-left whitespace-normal"
-            onClick={() => {
-              setMaterialId(last.materialId);
-              setQuantity(last.quantity);
-              setCheckoutOpen(true);
-            }}
+            render={
+              <Link
+                href={paths.checkout.byId(part.id, {
+                  materialId: last.materialId,
+                  quantity: last.quantity,
+                })}
+              />
+            }
           >
             <Repeat data-icon="inline-start" />
             Напечатать ещё {formatNumber(last.quantity)} шт. ·{" "}
@@ -213,17 +217,10 @@ export function PartCard({ part }: { part: Part }) {
                   : `от ${SERIES_QUANTITY} шт. — скидка 20%`}
               </p>
             </div>
-            <Button onClick={() => setCheckoutOpen(true)}>Заказать</Button>
+            <Button render={<Link href={checkoutHref} />}>Заказать</Button>
           </div>
         </div>
       </div>
-      <CheckoutSheet
-        part={part}
-        materialId={materialId}
-        quantity={quantity}
-        open={checkoutOpen}
-        onOpenChange={setCheckoutOpen}
-      />
     </article>
   );
 }

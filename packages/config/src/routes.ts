@@ -4,6 +4,7 @@ const ROOTS = {
   SETTINGS: "/cabinet/settings",
   PARTS: "/cabinet/parts",
   ORDERS: "/cabinet/orders",
+  CHECKOUT: "/cabinet/checkout",
 } as const;
 
 export const paths = {
@@ -16,6 +17,19 @@ export const paths = {
   orders: {
     root: ROOTS.ORDERS,
     byId: (id: string) => `${ROOTS.ORDERS}/${id}` as const,
+  },
+  checkout: {
+    root: ROOTS.CHECKOUT,
+    byId: (
+      partId: string,
+      options: { materialId?: string; quantity?: number } = {},
+    ) => {
+      const search = new URLSearchParams();
+      if (options.materialId) search.set("material", options.materialId);
+      if (options.quantity) search.set("quantity", String(options.quantity));
+      const query = search.toString();
+      return `${ROOTS.CHECKOUT}/${partId}${query ? `?${query}` : ""}` as const;
+    },
   },
   auth: {
     root: ROOTS.AUTH,
