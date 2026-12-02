@@ -8,7 +8,7 @@ import {
   Part,
   sql,
 } from "@paramlab/db";
-import { ORDER_STATUSES } from "@paramlab/validators";
+import { ORDER_STATUSES, packageDimensions } from "@paramlab/validators";
 import { z } from "zod";
 
 import {
@@ -18,7 +18,6 @@ import {
 } from "../../../integrations/ozon-delivery";
 import { notifyOrderStatus } from "../../../notifications/order-status";
 import { adminProcedure } from "../../../orpc";
-import { packageDimensions } from "../../order/resolve-quote";
 
 /**
  * Перевести заказ на другой этап и записать событие в историю трекера.

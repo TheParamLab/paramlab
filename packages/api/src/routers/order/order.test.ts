@@ -24,15 +24,30 @@ beforeAll(async () => {
   api = await setupTestApi();
   // Локальный справочник ПВЗ Ozon: в тестах методы доставки пусты, поэтому
   // расчет идет по плоскому тарифу 199 ₽ без вызова Ozon API.
-  await api.db.insert(DeliveryPoint).values({
-    id: "test-point",
-    name: "ПВЗ Тестовый",
-    type: "pvz",
-    city: "Москва",
-    address: "г. Москва, ул. Тестовая, д. 1",
-    active: true,
-    shipmentMethodIds: [],
-  });
+  await api.db.insert(DeliveryPoint).values([
+    {
+      id: "test-point",
+      name: "ПВЗ Тестовый",
+      type: "pvz",
+      city: "Москва",
+      address: "г. Москва, ул. Тестовая, д. 1",
+      active: true,
+      shipmentMethodIds: [],
+    },
+    {
+      id: "small-point",
+      name: "ПВЗ Малый",
+      type: "postamat",
+      city: "Москва",
+      address: "г. Москва, ул. Малая, д. 2",
+      active: true,
+      shipmentMethodIds: [],
+      maxWeightGrams: 1000,
+      maxLengthMm: 500,
+      maxWidthMm: 500,
+      maxHeightMm: 500,
+    },
+  ]);
 });
 afterAll(() => api.close());
 
@@ -62,10 +77,10 @@ function binaryTetrahedron() {
 /** Полный ввод оформления заказа: реквизиты получателя и ПВЗ для checkout. */
 function checkout<T extends object>(input: T) {
   return {
-    ...input,
     recipientName: "Иван Иванов",
     recipientPhone: "+79991234567",
     deliveryPointId: "test-point",
+    ...input,
   };
 }
 
@@ -375,6 +390,26 @@ describe("order", () => {
       { context: api.context(session) },
     );
     expect(order.totalRub).toBe(1400);
+  });
+
+  it("rejects a pickup point that cannot fit the parcel", async () => {
+    const session = await createSession(api.db);
+    const context = api.context(session);
+    const part = await createPart(session, "large.step", [350, 220, 160]);
+    const input = checkout({
+      partId: part.id,
+      materialId: "petg" as const,
+      quantity: 5,
+      deliveryPointId: "small-point",
+    });
+
+    // Упакованная стопка 410 × 280 × 860 мм не проходит в постамат 500³ мм.
+    await expect(
+      call(orderRouter.quote, input, { context }),
+    ).rejects.toMatchObject({ code: "DELIVERY_UNAVAILABLE" });
+    await expect(
+      call(orderRouter.create, input, { context }),
+    ).rejects.toMatchObject({ code: "DELIVERY_UNAVAILABLE" });
   });
 
   it("does not order someone else's part or expose someone else's order", async () => {

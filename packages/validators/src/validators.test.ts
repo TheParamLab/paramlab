@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { accountFormSchema } from "./account";
 import { calcPartPrice, estimateMassFromVolume } from "./catalog";
+import { deliveryPointParcelProblem, packageDimensions } from "./delivery";
 import { loginFormSchema } from "./login";
 import { partFormatFromFileName } from "./order";
 import { otpFormSchema } from "./otp";
@@ -213,6 +214,55 @@ describe("catalog pricing", () => {
     // 100 см³ × 1,27 г/см³ × 0,5 заполнения
     expect(estimateMassFromVolume(100, "petg")).toBe(64);
     expect(estimateMassFromVolume(0, "petg")).toBe(1);
+  });
+});
+
+describe("delivery point restrictions", () => {
+  const point = {
+    maxWeightGrams: 1000,
+    maxLengthMm: 250,
+    maxWidthMm: 550,
+    maxHeightMm: 210,
+  };
+
+  test("allows a rotated parcel that fits the sorted point limits", () => {
+    // Оси у коробки не закреплены: 500 мм можно повернуть туда, где у ПВЗ
+    // ограничение 550 мм, хотя в API это поле называется width.
+    const parcel = {
+      weight_g: 800,
+      length_mm: 500,
+      width_mm: 240,
+      height_mm: 200,
+    };
+    expect(deliveryPointParcelProblem(point, parcel)).toBeNull();
+  });
+
+  test("rejects overweight and oversized parcels", () => {
+    expect(
+      deliveryPointParcelProblem(point, {
+        weight_g: 1001,
+        length_mm: 200,
+        width_mm: 200,
+        height_mm: 100,
+      }),
+    ).toBe("weight");
+    expect(
+      deliveryPointParcelProblem(point, {
+        weight_g: 800,
+        length_mm: 560,
+        width_mm: 200,
+        height_mm: 100,
+      }),
+    ).toBe("dimensions");
+  });
+
+  test("uses the same padded parcel dimensions as shipment creation", () => {
+    expect(packageDimensions(50, 2, [350, 220, 160])).toEqual({
+      weight_g: 250,
+      length_mm: 410,
+      width_mm: 280,
+      height_mm: 380,
+    });
   });
 });
 

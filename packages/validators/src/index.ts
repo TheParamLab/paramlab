@@ -3,6 +3,7 @@
 export * from "./account";
 export * from "./catalog";
 export * from "./data-table";
+export * from "./delivery";
 export * from "./login";
 export * from "./order";
 export * from "./otp";
