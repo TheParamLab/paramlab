@@ -15,6 +15,7 @@ import { STL_SERVER_PARSE_MAX_BYTES } from "@paramlab/validators";
 import { createSession, setupTestApi } from "../../../test/helpers";
 import { handleYooKassaNotification } from "../../webhooks/yookassa";
 import { adminOrdersRouter } from "../admin/orders";
+import { deliveryPointRouter } from "../delivery-point";
 import { partRouter } from "../part";
 import { orderRouter } from ".";
 
@@ -46,6 +47,28 @@ beforeAll(async () => {
       maxLengthMm: 500,
       maxWidthMm: 500,
       maxHeightMm: 500,
+    },
+    {
+      id: "rank-small-point",
+      name: "Постамат Ранжирования",
+      type: "postamat",
+      city: "Аранкинг",
+      address: "г. Аранкинг, ул. Первой очереди, д. 1",
+      active: true,
+      shipmentMethodIds: [],
+      maxWeightGrams: 1000,
+      maxLengthMm: 500,
+      maxWidthMm: 500,
+      maxHeightMm: 500,
+    },
+    {
+      id: "rank-large-point",
+      name: "ПВЗ Ранжирования",
+      type: "pvz",
+      city: "Яранкинг",
+      address: "г. Яранкинг, ул. Второй очереди, д. 2",
+      active: true,
+      shipmentMethodIds: [],
     },
   ]);
 });
@@ -410,6 +433,30 @@ describe("order", () => {
     await expect(
       call(orderRouter.create, input, { context }),
     ).rejects.toMatchObject({ code: "DELIVERY_UNAVAILABLE" });
+  });
+
+  it("ranks pickup points that fit the current parcel first", async () => {
+    const session = await createSession(api.db);
+    const result = await call(
+      deliveryPointRouter.search,
+      {
+        query: "ранкинг",
+        limit: 1,
+        parcel: {
+          weightGrams: 400,
+          lengthMm: 860,
+          widthMm: 410,
+          heightMm: 280,
+        },
+      },
+      { context: api.context(session) },
+    );
+
+    // Без учета посылки постамат из «Аранкинга» стоит выше по алфавиту,
+    // но посылка 860 мм туда не помещается.
+    expect(result.points.map((point) => point.id)).toEqual([
+      "rank-large-point",
+    ]);
   });
 
   it("does not order someone else's part or expose someone else's order", async () => {

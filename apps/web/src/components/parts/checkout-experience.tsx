@@ -153,9 +153,18 @@ export function CheckoutExperience({
   const searchEnabled = debouncedQuery.trim().length >= 2;
   const search = useQuery({
     ...orpc.deliveryPoint.search.queryOptions({
-      input: { query: debouncedQuery, limit: 10 },
+      input: {
+        query: debouncedQuery,
+        limit: 10,
+        parcel: {
+          weightGrams: parcelDimensions.weight_g,
+          lengthMm: parcelDimensions.length_mm,
+          widthMm: parcelDimensions.width_mm,
+          heightMm: parcelDimensions.height_mm,
+        },
+      },
     }),
-    enabled: searchEnabled,
+    enabled: searchEnabled && (!point || pointParcelProblem != null),
   });
 
   const quoteInput =
@@ -732,9 +741,20 @@ export function CheckoutExperience({
                 </p>
               )}
               {quote.isError && (
-                <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  {quote.error.message}
-                </p>
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                  <span>{quote.error.message}</span>
+                  <button
+                    type="button"
+                    disabled={quote.isFetching}
+                    onClick={() => void quote.refetch()}
+                    className="font-medium underline underline-offset-4 disabled:opacity-50"
+                  >
+                    Повторить
+                  </button>
+                </div>
               )}
               {quote.data?.deliveryEstimated && (
                 <p className="text-xs text-muted-foreground">

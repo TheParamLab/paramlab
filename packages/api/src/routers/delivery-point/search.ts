@@ -14,10 +14,41 @@ export const search = protectedProcedure
     z.object({
       query: z.string().trim().min(2).max(120),
       limit: z.number().int().min(1).max(50).default(20),
+      /** Текущая посылка checkout — поднимает подходящие ПВЗ выше в выдаче. */
+      parcel: z
+        .object({
+          weightGrams: z.number().int().positive().max(1_000_000),
+          lengthMm: z.number().int().positive().max(10_000),
+          widthMm: z.number().int().positive().max(10_000),
+          heightMm: z.number().int().positive().max(10_000),
+        })
+        .optional(),
     }),
   )
   .handler(async ({ context, input }) => {
     const pattern = `%${input.query.replaceAll("%", "").replaceAll("_", "")}%`;
+    const parcel = input.parcel;
+    const parcelSides = parcel
+      ? [parcel.lengthMm, parcel.widthMm, parcel.heightMm].sort((a, b) => b - a)
+      : null;
+    const weightGrams = parcel?.weightGrams ?? 0;
+    const largest = parcelSides?.[0] ?? 0;
+    const middle = parcelSides?.[1] ?? 0;
+    const smallest = parcelSides?.[2] ?? 0;
+    // Повторяет `deliveryPointParcelProblem` в SQL: ограничения без одной
+    // стороны не проверяем, а заданные стороны сравниваем после сортировки.
+    const fitsParcel = parcelSides
+      ? sql`((${DeliveryPoint.maxWeightGrams} is null
+          or ${DeliveryPoint.maxWeightGrams} >= ${weightGrams})
+        and (${DeliveryPoint.maxLengthMm} is null
+          or ${DeliveryPoint.maxWidthMm} is null
+          or ${DeliveryPoint.maxHeightMm} is null
+          or (greatest(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm}) >= ${largest}
+            and ((${DeliveryPoint.maxLengthMm} + ${DeliveryPoint.maxWidthMm} + ${DeliveryPoint.maxHeightMm})
+              - greatest(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm})
+              - least(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm})) >= ${middle}
+            and least(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm}) >= ${smallest})))`
+      : sql`true`;
     const points = await context.db
       .select({
         id: DeliveryPoint.id,
@@ -39,7 +70,11 @@ export const search = protectedProcedure
             or ${DeliveryPoint.address} ilike ${pattern}
             or ${DeliveryPoint.name} ilike ${pattern})`,
       )
-      .orderBy(DeliveryPoint.city, DeliveryPoint.address)
+      .orderBy(
+        sql`${fitsParcel} desc`,
+        DeliveryPoint.city,
+        DeliveryPoint.address,
+      )
       .limit(input.limit);
     return { points };
   });
