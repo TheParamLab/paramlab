@@ -404,6 +404,71 @@ describe("order", () => {
     ).rejects.toMatchObject({ code: "CHECKOUT_CONFLICT" });
   });
 
+  it("reconciles a successful payment when the webhook is delayed", async () => {
+    const session = await createSession(api.db);
+    const context = api.context(session);
+    const part = await createPart(session);
+    const order = await call(
+      orderRouter.create,
+      checkout({ partId: part.id, materialId: "petg", quantity: 1 }),
+      { context },
+    );
+    const paymentId = crypto.randomUUID();
+    await api.db
+      .update(Order)
+      .set({ paymentProvider: "yookassa", paymentId })
+      .where(eq(Order.id, order.id));
+
+    const shop = env.YOOKASSA_SHOP_ID;
+    const secret = env.YOOKASSA_SECRET_KEY;
+    env.YOOKASSA_SHOP_ID = "test-shop";
+    env.YOOKASSA_SECRET_KEY = "test-secret";
+    const fetch = spyOn(globalThis, "fetch");
+    const payment = (status: string, paid: boolean) =>
+      Response.json({
+        id: paymentId,
+        status,
+        paid,
+        metadata: { order_id: order.id },
+      });
+    try {
+      fetch
+        .mockResolvedValueOnce(payment("pending", false))
+        .mockResolvedValueOnce(payment("succeeded", true));
+
+      const pending = await call(
+        orderRouter.refreshPayment,
+        { id: order.id },
+        { context },
+      );
+      expect(pending).toMatchObject({
+        status: "pending_payment",
+        checked: true,
+        paymentStatus: "pending",
+      });
+
+      const paid = await call(
+        orderRouter.refreshPayment,
+        { id: order.id },
+        { context },
+      );
+      expect(paid).toMatchObject({
+        status: "paid",
+        checked: true,
+        paymentStatus: "succeeded",
+      });
+      const found = await call(orderRouter.byId, { id: order.id }, { context });
+      expect(found.events.map((event) => event.status)).toEqual([
+        "pending_payment",
+        "paid",
+      ]);
+    } finally {
+      fetch.mockRestore();
+      env.YOOKASSA_SHOP_ID = shop;
+      env.YOOKASSA_SECRET_KEY = secret;
+    }
+  });
+
   it("applies the minimum order price", async () => {
     const session = await createSession(api.db);
     const part = await createPart(session);
