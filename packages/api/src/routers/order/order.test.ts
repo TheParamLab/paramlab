@@ -156,6 +156,34 @@ describe("part", () => {
     expect(list[0]).not.toHaveProperty("fileKey");
   });
 
+  it("returns one owned part for checkout and hides it from other users", async () => {
+    const owner = await createSession(api.db);
+    const other = await createSession(api.db);
+    const created = await createPart(owner);
+
+    const part = await call(
+      partRouter.byId,
+      { id: created.id },
+      { context: api.context(owner) },
+    );
+    expect(part).toMatchObject({
+      id: created.id,
+      name: "Втулка",
+      massGrams: 50,
+      lastOrder: null,
+    });
+    expect(part.previewUrl).toContain(`parts/${owner.user.id}/`);
+    expect(part).not.toHaveProperty("fileKey");
+
+    await expect(
+      call(
+        partRouter.byId,
+        { id: created.id },
+        { context: api.context(other) },
+      ),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
   it("recomputes size, volume and mass from the STL file itself", async () => {
     const session = await createSession(api.db);
     const upload = await call(
