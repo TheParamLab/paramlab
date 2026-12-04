@@ -5,11 +5,13 @@ import { paths } from "@paramlab/config";
 import { Badge, Button, cn, Input, Label, Spinner, toast } from "@paramlab/ui";
 import {
   calcPartPrice,
+  deliveryPointParcelProblem,
   getMaterial,
   MATERIALS,
   type MaterialId,
   normalizeRecipientPhone,
   ORDER_QUANTITY,
+  packageDimensions,
   partMassFor,
   recipientPhoneSchema,
   SERIES_QUANTITY,
@@ -143,17 +145,30 @@ export function CheckoutExperience({
     quantity,
     size,
   });
+  const parcelDimensions = packageDimensions(massGrams, quantity, size);
+  const pointParcelProblem = point
+    ? deliveryPointParcelProblem(point, parcelDimensions)
+    : null;
 
   const searchEnabled = debouncedQuery.trim().length >= 2;
   const search = useQuery({
     ...orpc.deliveryPoint.search.queryOptions({
-      input: { query: debouncedQuery, limit: 10 },
+      input: {
+        query: debouncedQuery,
+        limit: 10,
+        parcel: {
+          weightGrams: parcelDimensions.weight_g,
+          lengthMm: parcelDimensions.length_mm,
+          widthMm: parcelDimensions.width_mm,
+          heightMm: parcelDimensions.height_mm,
+        },
+      },
     }),
-    enabled: searchEnabled,
+    enabled: searchEnabled && (!point || pointParcelProblem != null),
   });
 
   const quoteInput =
-    point && phoneValid && recipientValid
+    point && !pointParcelProblem && phoneValid && recipientValid
       ? {
           partId: part.id,
           materialId,
@@ -224,7 +239,7 @@ export function CheckoutExperience({
   const steps = [
     { label: "Деталь", done: true },
     { label: "Получатель", done: recipientValid && phoneValid },
-    { label: "Доставка", done: point != null },
+    { label: "Доставка", done: point != null && !pointParcelProblem },
   ];
   const progress =
     (steps.filter((step) => step.done).length / steps.length) * 100;
@@ -584,38 +599,66 @@ export function CheckoutExperience({
                 )}
               {!point && points.length > 0 && (
                 <ul className="grid max-h-80 gap-2 overflow-y-auto pr-1">
-                  {points.map((candidate) => (
-                    <li key={candidate.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPoint(candidate);
-                          setPointQuery(candidate.address);
-                        }}
-                        className="flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50"
-                      >
-                        <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-medium">
-                            {candidate.name ?? "Пункт выдачи Ozon"}
-                          </span>
-                          <span className="mt-0.5 block text-sm text-muted-foreground">
-                            {candidate.address}
-                          </span>
-                          {candidate.city && (
-                            <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                              {candidate.city}
+                  {points.map((candidate) => {
+                    const parcelProblem = deliveryPointParcelProblem(
+                      candidate,
+                      parcelDimensions,
+                    );
+                    return (
+                      <li key={candidate.id}>
+                        <button
+                          type="button"
+                          disabled={parcelProblem != null}
+                          onClick={() => {
+                            setPoint(candidate);
+                            setPointQuery(candidate.address);
+                          }}
+                          className="flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition-colors outline-none enabled:hover:border-primary/40 enabled:hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-medium">
+                              {candidate.name ?? "Пункт выдачи Ozon"}
                             </span>
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                            <span className="mt-0.5 block text-sm text-muted-foreground">
+                              {candidate.address}
+                            </span>
+                            <span className="mt-1 flex flex-wrap gap-1">
+                              {candidate.city && (
+                                <span className="inline-block rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                                  {candidate.city}
+                                </span>
+                              )}
+                              {parcelProblem && (
+                                <span className="inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
+                                  {parcelProblem === "weight"
+                                    ? "Не подходит по весу посылки"
+                                    : "Не подходит по габаритам посылки"}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               {point && (
-                <div className="flex items-start gap-3 rounded-xl border border-primary/35 bg-primary/6 px-4 py-3">
-                  <PackageCheck className="mt-0.5 size-5 shrink-0 text-primary" />
+                <div
+                  className={cn(
+                    "flex items-start gap-3 rounded-xl border px-4 py-3",
+                    pointParcelProblem
+                      ? "border-destructive/35 bg-destructive/8"
+                      : "border-primary/35 bg-primary/6",
+                  )}
+                >
+                  <PackageCheck
+                    className={cn(
+                      "mt-0.5 size-5 shrink-0",
+                      pointParcelProblem ? "text-destructive" : "text-primary",
+                    )}
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">
                       {point.name ?? "Пункт выдачи Ozon"}
@@ -623,8 +666,28 @@ export function CheckoutExperience({
                     <p className="mt-0.5 text-sm text-muted-foreground">
                       {point.address}
                     </p>
+                    {pointParcelProblem && (
+                      <p className="mt-2 text-sm text-destructive">
+                        Пункт не принимает посылки такого{" "}
+                        {pointParcelProblem === "weight" ? "веса" : "размера"}.
+                        Уменьшите тираж или{" "}
+                        <button
+                          type="button"
+                          onClick={() => setPoint(null)}
+                          className="font-medium underline underline-offset-4"
+                        >
+                          выберите другой ПВЗ
+                        </button>
+                        .
+                      </p>
+                    )}
                   </div>
-                  <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" />
+                  <CheckCircle2
+                    className={cn(
+                      "mt-0.5 size-5 shrink-0",
+                      pointParcelProblem ? "text-destructive" : "text-primary",
+                    )}
+                  />
                 </div>
               )}
             </div>
@@ -678,9 +741,20 @@ export function CheckoutExperience({
                 </p>
               )}
               {quote.isError && (
-                <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  {quote.error.message}
-                </p>
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                  <span>{quote.error.message}</span>
+                  <button
+                    type="button"
+                    disabled={quote.isFetching}
+                    onClick={() => void quote.refetch()}
+                    className="font-medium underline underline-offset-4 disabled:opacity-50"
+                  >
+                    Повторить
+                  </button>
+                </div>
               )}
               {quote.data?.deliveryEstimated && (
                 <p className="text-xs text-muted-foreground">

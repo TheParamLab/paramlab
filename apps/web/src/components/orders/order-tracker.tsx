@@ -1,14 +1,14 @@
 "use client";
 
 import type { RouterOutputs } from "@paramlab/api";
-import { cn } from "@paramlab/ui";
+import { Button, cn, toast } from "@paramlab/ui";
 import {
   getMaterial,
   ORDER_STAGES,
   ORDER_STATUS_LABELS,
   type OrderStatus,
 } from "@paramlab/validators";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 
 import { formatDateTime, formatNumber, formatRub } from "~/lib/format";
@@ -31,6 +31,7 @@ const STAGE_HINTS: Partial<Record<OrderStatus, string>> = {
 };
 
 export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
+  const queryClient = useQueryClient();
   const {
     data: order,
     isRefetchError,
@@ -42,6 +43,27 @@ export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
     initialData: initialOrder,
     // Этапы меняет производство — подтягиваем без перезагрузки страницы.
     refetchInterval: 30_000,
+  });
+
+  const refreshPayment = useMutation({
+    ...orpc.order.refreshPayment.mutationOptions(),
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: orpc.order.key() });
+      if (result.status === "paid") {
+        toast.success("Оплата подтверждена — заказ в очереди печати");
+      } else if (result.status === "cancelled") {
+        toast.error("Платеж отменен или истек");
+      } else if (result.status !== "pending_payment") {
+        toast.success("Оплата подтверждена");
+      } else if (result.checked) {
+        toast.info("YooKassa еще не подтвердил платеж");
+      } else {
+        toast.info("Платеж пока нельзя сверить, попробуйте позже");
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || "Не удалось проверить платеж");
+    },
   });
 
   const cancelled = order.status === "cancelled";
@@ -94,14 +116,26 @@ export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
               Заказ оформлен и ожидает оплаты. После оплаты он попадёт в очередь
               печати.
             </p>
-            {order.paymentUrl && (
-              <a
-                href={order.paymentUrl}
-                className="inline-flex h-9 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Оплатить {formatRub(order.payableRub)}
-              </a>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {order.paymentUrl && (
+                <a
+                  href={order.paymentUrl}
+                  className="inline-flex h-9 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                >
+                  Оплатить {formatRub(order.payableRub)}
+                </a>
+              )}
+              {order.paymentProvider === "yookassa" && order.paymentId && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={refreshPayment.isPending}
+                  onClick={() => refreshPayment.mutate({ id: order.id })}
+                >
+                  {refreshPayment.isPending ? "Проверяем…" : "Проверить оплату"}
+                </Button>
+              )}
+            </div>
           </div>
         )}
         {order.status === "cancelled" && (
