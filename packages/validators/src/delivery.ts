@@ -25,10 +25,8 @@ export function packageDimensions(
       weight_g: Math.max(100, massGrams * quantity + 150),
       length_mm: Math.ceil(sorted[0] ?? 0) + PACKAGE_PADDING_MM,
       width_mm: Math.ceil(sorted[1] ?? 0) + PACKAGE_PADDING_MM,
-      // Детали партии складываем стопкой по наименьшему измерению.
-      height_mm:
-        Math.ceil((sorted[2] ?? 0) * Math.min(quantity, 5)) +
-        PACKAGE_PADDING_MM,
+      // Все детали партии складываем в одну стопку по наименьшему измерению.
+      height_mm: Math.ceil((sorted[2] ?? 0) * quantity) + PACKAGE_PADDING_MM,
     };
   }
   return {

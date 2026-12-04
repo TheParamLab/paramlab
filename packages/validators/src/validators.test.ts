@@ -264,6 +264,15 @@ describe("delivery point restrictions", () => {
       height_mm: 380,
     });
   });
+
+  test("includes every part when stacking a batch of more than five", () => {
+    expect(packageDimensions(50, 6, [160, 350, 220])).toEqual({
+      weight_g: 450,
+      length_mm: 410,
+      width_mm: 280,
+      height_mm: 1020,
+    });
+  });
 });
 
 describe("partFormatFromFileName", () => {

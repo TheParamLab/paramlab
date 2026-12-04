@@ -3,6 +3,10 @@ import { z } from "zod";
 
 import { protectedProcedure } from "../../orpc";
 
+// Размеры детали не ограничены при создании. Сохраняем целые миллиметры
+// без верхней границы, чтобы искать ПВЗ даже для очень большой посылки.
+const parcelSideMm = z.number().positive().refine(Number.isInteger);
+
 /**
  * Поиск пунктов выдачи Ozon в локальном справочнике. Справочник наполняется
  * синхронизацией `deliveryPoint.sync`; поиск идет по городу и адресу.
@@ -18,9 +22,9 @@ export const search = protectedProcedure
       parcel: z
         .object({
           weightGrams: z.number().int().positive().max(1_000_000),
-          lengthMm: z.number().int().positive().max(10_000),
-          widthMm: z.number().int().positive().max(10_000),
-          heightMm: z.number().int().positive().max(10_000),
+          lengthMm: parcelSideMm,
+          widthMm: parcelSideMm,
+          heightMm: parcelSideMm,
         })
         .optional(),
     }),
@@ -43,11 +47,11 @@ export const search = protectedProcedure
         and (${DeliveryPoint.maxLengthMm} is null
           or ${DeliveryPoint.maxWidthMm} is null
           or ${DeliveryPoint.maxHeightMm} is null
-          or (greatest(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm}) >= ${largest}
+          or (greatest(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm}) >= ${largest}::double precision
             and ((${DeliveryPoint.maxLengthMm} + ${DeliveryPoint.maxWidthMm} + ${DeliveryPoint.maxHeightMm})
               - greatest(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm})
-              - least(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm})) >= ${middle}
-            and least(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm}) >= ${smallest})))`
+              - least(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm})) >= ${middle}::double precision
+            and least(${DeliveryPoint.maxLengthMm}, ${DeliveryPoint.maxWidthMm}, ${DeliveryPoint.maxHeightMm}) >= ${smallest}::double precision)))`
       : sql`true`;
     const points = await context.db
       .select({

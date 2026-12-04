@@ -53,6 +53,8 @@ export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
         toast.success("Оплата подтверждена — заказ в очереди печати");
       } else if (result.status === "cancelled") {
         toast.error("Платеж отменен или истек");
+      } else if (result.status !== "pending_payment") {
+        toast.success("Оплата подтверждена");
       } else if (result.checked) {
         toast.info("YooKassa еще не подтвердил платеж");
       } else {

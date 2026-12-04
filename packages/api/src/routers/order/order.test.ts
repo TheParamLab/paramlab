@@ -500,29 +500,32 @@ describe("order", () => {
     ).rejects.toMatchObject({ code: "DELIVERY_UNAVAILABLE" });
   });
 
-  it("ranks pickup points that fit the current parcel first", async () => {
-    const session = await createSession(api.db);
-    const result = await call(
-      deliveryPointRouter.search,
-      {
-        query: "ранкинг",
-        limit: 1,
-        parcel: {
-          weightGrams: 400,
-          lengthMm: 860,
-          widthMm: 410,
-          heightMm: 280,
+  it.each([860, 16_060, 3_100_000_060])(
+    "ranks pickup points that fit a parcel with a %i mm side first",
+    async (lengthMm) => {
+      const session = await createSession(api.db);
+      const result = await call(
+        deliveryPointRouter.search,
+        {
+          query: "ранкинг",
+          limit: 1,
+          parcel: {
+            weightGrams: 400,
+            lengthMm,
+            widthMm: 410,
+            heightMm: 280,
+          },
         },
-      },
-      { context: api.context(session) },
-    );
+        { context: api.context(session) },
+      );
 
-    // Без учета посылки постамат из «Аранкинга» стоит выше по алфавиту,
-    // но посылка 860 мм туда не помещается.
-    expect(result.points.map((point) => point.id)).toEqual([
-      "rank-large-point",
-    ]);
-  });
+      // Без учета посылки постамат из «Аранкинга» стоит выше по алфавиту,
+      // но посылка туда не помещается.
+      expect(result.points.map((point) => point.id)).toEqual([
+        "rank-large-point",
+      ]);
+    },
+  );
 
   it("does not order someone else's part or expose someone else's order", async () => {
     const owner = await createSession(api.db);
