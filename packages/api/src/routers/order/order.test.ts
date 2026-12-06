@@ -15,6 +15,7 @@ import { STL_SERVER_PARSE_MAX_BYTES } from "@paramlab/validators";
 import { createSession, setupTestApi } from "../../../test/helpers";
 import { handleYooKassaNotification } from "../../webhooks/yookassa";
 import { adminOrdersRouter } from "../admin/orders";
+import { deliveryPointRouter } from "../delivery-point";
 import { partRouter } from "../part";
 import { orderRouter } from ".";
 
@@ -24,15 +25,52 @@ beforeAll(async () => {
   api = await setupTestApi();
   // Локальный справочник ПВЗ Ozon: в тестах методы доставки пусты, поэтому
   // расчет идет по плоскому тарифу 199 ₽ без вызова Ozon API.
-  await api.db.insert(DeliveryPoint).values({
-    id: "test-point",
-    name: "ПВЗ Тестовый",
-    type: "pvz",
-    city: "Москва",
-    address: "г. Москва, ул. Тестовая, д. 1",
-    active: true,
-    shipmentMethodIds: [],
-  });
+  await api.db.insert(DeliveryPoint).values([
+    {
+      id: "test-point",
+      name: "ПВЗ Тестовый",
+      type: "pvz",
+      city: "Москва",
+      address: "г. Москва, ул. Тестовая, д. 1",
+      active: true,
+      shipmentMethodIds: [],
+    },
+    {
+      id: "small-point",
+      name: "ПВЗ Малый",
+      type: "postamat",
+      city: "Москва",
+      address: "г. Москва, ул. Малая, д. 2",
+      active: true,
+      shipmentMethodIds: [],
+      maxWeightGrams: 1000,
+      maxLengthMm: 500,
+      maxWidthMm: 500,
+      maxHeightMm: 500,
+    },
+    {
+      id: "rank-small-point",
+      name: "Постамат Ранжирования",
+      type: "postamat",
+      city: "Аранкинг",
+      address: "г. Аранкинг, ул. Первой очереди, д. 1",
+      active: true,
+      shipmentMethodIds: [],
+      maxWeightGrams: 1000,
+      maxLengthMm: 500,
+      maxWidthMm: 500,
+      maxHeightMm: 500,
+    },
+    {
+      id: "rank-large-point",
+      name: "ПВЗ Ранжирования",
+      type: "pvz",
+      city: "Яранкинг",
+      address: "г. Яранкинг, ул. Второй очереди, д. 2",
+      active: true,
+      shipmentMethodIds: [],
+    },
+  ]);
 });
 afterAll(() => api.close());
 
@@ -62,10 +100,10 @@ function binaryTetrahedron() {
 /** Полный ввод оформления заказа: реквизиты получателя и ПВЗ для checkout. */
 function checkout<T extends object>(input: T) {
   return {
-    ...input,
     recipientName: "Иван Иванов",
     recipientPhone: "+79991234567",
     deliveryPointId: "test-point",
+    ...input,
   };
 }
 
@@ -366,6 +404,71 @@ describe("order", () => {
     ).rejects.toMatchObject({ code: "CHECKOUT_CONFLICT" });
   });
 
+  it("reconciles a successful payment when the webhook is delayed", async () => {
+    const session = await createSession(api.db);
+    const context = api.context(session);
+    const part = await createPart(session);
+    const order = await call(
+      orderRouter.create,
+      checkout({ partId: part.id, materialId: "petg", quantity: 1 }),
+      { context },
+    );
+    const paymentId = crypto.randomUUID();
+    await api.db
+      .update(Order)
+      .set({ paymentProvider: "yookassa", paymentId })
+      .where(eq(Order.id, order.id));
+
+    const shop = env.YOOKASSA_SHOP_ID;
+    const secret = env.YOOKASSA_SECRET_KEY;
+    env.YOOKASSA_SHOP_ID = "test-shop";
+    env.YOOKASSA_SECRET_KEY = "test-secret";
+    const fetch = spyOn(globalThis, "fetch");
+    const payment = (status: string, paid: boolean) =>
+      Response.json({
+        id: paymentId,
+        status,
+        paid,
+        metadata: { order_id: order.id },
+      });
+    try {
+      fetch
+        .mockResolvedValueOnce(payment("pending", false))
+        .mockResolvedValueOnce(payment("succeeded", true));
+
+      const pending = await call(
+        orderRouter.refreshPayment,
+        { id: order.id },
+        { context },
+      );
+      expect(pending).toMatchObject({
+        status: "pending_payment",
+        checked: true,
+        paymentStatus: "pending",
+      });
+
+      const paid = await call(
+        orderRouter.refreshPayment,
+        { id: order.id },
+        { context },
+      );
+      expect(paid).toMatchObject({
+        status: "paid",
+        checked: true,
+        paymentStatus: "succeeded",
+      });
+      const found = await call(orderRouter.byId, { id: order.id }, { context });
+      expect(found.events.map((event) => event.status)).toEqual([
+        "pending_payment",
+        "paid",
+      ]);
+    } finally {
+      fetch.mockRestore();
+      env.YOOKASSA_SHOP_ID = shop;
+      env.YOOKASSA_SECRET_KEY = secret;
+    }
+  });
+
   it("applies the minimum order price", async () => {
     const session = await createSession(api.db);
     const part = await createPart(session);
@@ -376,6 +479,53 @@ describe("order", () => {
     );
     expect(order.totalRub).toBe(1400);
   });
+
+  it("rejects a pickup point that cannot fit the parcel", async () => {
+    const session = await createSession(api.db);
+    const context = api.context(session);
+    const part = await createPart(session, "large.step", [350, 220, 160]);
+    const input = checkout({
+      partId: part.id,
+      materialId: "petg" as const,
+      quantity: 5,
+      deliveryPointId: "small-point",
+    });
+
+    // Упакованная стопка 410 × 280 × 860 мм не проходит в постамат 500³ мм.
+    await expect(
+      call(orderRouter.quote, input, { context }),
+    ).rejects.toMatchObject({ code: "DELIVERY_UNAVAILABLE" });
+    await expect(
+      call(orderRouter.create, input, { context }),
+    ).rejects.toMatchObject({ code: "DELIVERY_UNAVAILABLE" });
+  });
+
+  it.each([860, 16_060, 3_100_000_060])(
+    "ranks pickup points that fit a parcel with a %i mm side first",
+    async (lengthMm) => {
+      const session = await createSession(api.db);
+      const result = await call(
+        deliveryPointRouter.search,
+        {
+          query: "ранкинг",
+          limit: 1,
+          parcel: {
+            weightGrams: 400,
+            lengthMm,
+            widthMm: 410,
+            heightMm: 280,
+          },
+        },
+        { context: api.context(session) },
+      );
+
+      // Без учета посылки постамат из «Аранкинга» стоит выше по алфавиту,
+      // но посылка туда не помещается.
+      expect(result.points.map((point) => point.id)).toEqual([
+        "rank-large-point",
+      ]);
+    },
+  );
 
   it("does not order someone else's part or expose someone else's order", async () => {
     const owner = await createSession(api.db);

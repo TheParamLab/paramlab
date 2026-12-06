@@ -3,7 +3,9 @@ import type { db } from "@paramlab/db";
 import { and, DeliveryPoint, eq, Part } from "@paramlab/db";
 import {
   calcPartPrice,
+  deliveryPointParcelProblem,
   type MaterialId,
+  packageDimensions,
   partMassFor,
 } from "@paramlab/validators";
 
@@ -15,40 +17,6 @@ import {
 
 /** Фиксированный тариф доставки до ПВЗ, когда Ozon API не настроен или недоступен. */
 const FLAT_DELIVERY_RUB = 199;
-
-/** Запас картонной упаковки по каждому измерению, мм. */
-const PACKAGE_PADDING_MM = 60;
-
-/**
- * Объемно-весовые характеристики посылки, мм/г. Если известны габариты
- * детали, коробка подбирается под них с запасом на упаковку — иначе
- * фиксированный размер по умолчанию. Один и тот же набор используется и
- * в расчете цены доставки, и при создании отправления.
- */
-export function packageDimensions(
-  massGrams: number,
-  quantity: number,
-  size?: readonly [number, number, number] | null,
-) {
-  if (size) {
-    const sorted = [...size].sort((a, b) => b - a);
-    return {
-      weight_g: Math.max(100, massGrams * quantity + 150),
-      length_mm: Math.ceil(sorted[0] ?? 0) + PACKAGE_PADDING_MM,
-      width_mm: Math.ceil(sorted[1] ?? 0) + PACKAGE_PADDING_MM,
-      // Детали партии складываем стопкой по наименьшему измерению.
-      height_mm:
-        Math.ceil((sorted[2] ?? 0) * Math.min(quantity, 5)) +
-        PACKAGE_PADDING_MM,
-    };
-  }
-  return {
-    weight_g: Math.max(100, massGrams * quantity + 150),
-    length_mm: 300,
-    width_mm: 220,
-    height_mm: 150,
-  };
-}
 
 type Db = typeof db;
 
@@ -96,6 +64,10 @@ export async function resolveQuote(
   });
 
   const parcelDimensions = packageDimensions(massGrams, input.quantity, size);
+  if (deliveryPointParcelProblem(point, parcelDimensions)) {
+    return { error: "DELIVERY_UNAVAILABLE" as const };
+  }
+
   let deliveryRub = FLAT_DELIVERY_RUB;
   let etaDays: number | null = null;
   let estimated = true;
