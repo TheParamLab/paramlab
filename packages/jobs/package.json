@@ -24,13 +24,13 @@
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
-    "@hatchet-dev/typescript-sdk": "1.47.4",
+    "@hatchet-dev/typescript-sdk": "1.53.1",
     "@paramlab/config": "workspace:*",
     "@paramlab/emails": "workspace:*"
   },
   "devDependencies": {
     "@paramlab/tsconfig": "workspace:*",
-    "@types/node": "26.6.6",
-    "typescript": "7.0.2"
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
   }
 }

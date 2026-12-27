@@ -36,11 +36,11 @@
     "ui-add": "turbo run ui-add"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
-    "knip": "^6.46.0",
+    "@biomejs/biome": "^2.6.12",
+    "knip": "^6.59.0",
     "sherif": "1.13.0",
-    "turbo": "2.11.13",
-    "typescript": "7.0.2"
+    "turbo": "2.11.17",
+    "typescript": "7.1.2"
   },
   "packageManager": "bun@1.4.5",
   "workspaces": [

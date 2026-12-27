@@ -16,12 +16,12 @@
   },
   "dependencies": {
     "@tailwindcss/postcss": "4.3.5",
-    "postcss": "^8.5.32",
+    "postcss": "^8.5.35",
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
     "@paramlab/tsconfig": "workspace:*",
-    "@types/node": "26.6.6",
-    "typescript": "7.0.2"
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
   }
 }
