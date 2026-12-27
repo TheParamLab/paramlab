@@ -5,7 +5,7 @@ import { AuthCard, AuthShell } from "~/components/auth";
 export const metadata: Metadata = {
   title: "Вход в пульт управления — ParamLab",
   description:
-    "Единый шлюз входа и регистрации без паролей в сервис параметрической 3D-печати paramlab.ru.",
+    "Единый шлюз входа и регистрации без паролей в сервис 3D-печати готовых моделей paramlab.ru.",
 };
 
 export default function AuthRootPage() {

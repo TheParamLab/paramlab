@@ -10,7 +10,7 @@ import { ErrorPageShell } from "~/components/error-pages/error-page-shell";
 export const metadata: Metadata = {
   title: "404 — страница не найдена | ParamLab",
   description:
-    "Запрошенная страница не найдена. Вернитесь в параметрический конфигуратор ParamLab или откройте личный кабинет.",
+    "Запрошенная страница не найдена. Вернитесь к печати STL и витрине готовых изделий ParamLab или откройте личный кабинет.",
 };
 
 export default function NotFound() {

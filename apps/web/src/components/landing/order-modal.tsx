@@ -165,7 +165,7 @@ export function OrderSpecModal() {
                   id="order-modal-title"
                   className="mt-1.5 text-lg font-bold tracking-tight"
                 >
-                  Спецификация параметрической детали
+                  Спецификация готового изделия
                 </h2>
               </div>
               <button
@@ -184,7 +184,7 @@ export function OrderSpecModal() {
               <div className="rounded-[12px] border border-lab-border bg-lab-bg p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-lab-border pb-3">
                   <div>
-                    <p className="text-xs text-lab-muted">Шаблон CAD</p>
+                    <p className="text-xs text-lab-muted">Изделие ParamLab</p>
                     <p className="text-sm font-semibold text-lab-text">
                       {part.label}
                     </p>

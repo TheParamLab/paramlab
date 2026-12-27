@@ -27,11 +27,11 @@ export function ProductionCycle() {
             03 · Автоматизированный цикл производства
           </p>
           <h2 className="max-w-3xl text-2xl font-bold tracking-tight text-balance sm:text-3xl lg:text-4xl">
-            От параметров в браузере до готовой детали в ПВЗ
+            От готового 3D-файла до детали в ПВЗ
           </h2>
           <p className="max-w-2xl text-base text-lab-muted">
-            Прямой конвейер CAD → G-Code → Термокамера без переписки с
-            менеджерами и ожидания ручного просчета.
+            Прямой конвейер STL/STEP/3MF → G-Code → Термокамера без переписки,
+            индивидуального моделирования и ожидания ручного просчета.
           </p>
         </div>
 

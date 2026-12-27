@@ -5,10 +5,56 @@ import { ArrowUpRight, Search, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { CalculatorTrigger } from "~/components/landing/calculator-context";
 import {
+  MATERIALS,
+  PART_TYPES,
   type ParametricTemplateCard,
   TEMPLATE_SHOWCASE,
 } from "~/components/landing/data";
 import { LayerReveal } from "~/components/landing/layer-reveal";
+import { calcPrice, estimateMass } from "~/components/landing/pricing";
+
+const priceFmt = new Intl.NumberFormat("ru-RU", {
+  style: "currency",
+  currency: "RUB",
+  maximumFractionDigits: 0,
+});
+
+function showcasePriceRub(item: ParametricTemplateCard) {
+  const material =
+    MATERIALS.find((entry) => entry.code === item.materialCode) ?? MATERIALS[0];
+  const massGrams = estimateMass(
+    item.partType,
+    item.presetDimensions,
+    material.density,
+  );
+  return calcPrice({
+    massGrams,
+    rate: material.rate,
+    quantity: 1,
+    extras: 0,
+    maxDimensionMm: Math.max(
+      item.presetDimensions.d1,
+      item.presetDimensions.d2,
+      item.presetDimensions.h,
+    ),
+  }).total;
+}
+
+function fixedSpecs(item: ParametricTemplateCard) {
+  const part =
+    PART_TYPES.find((entry) => entry.id === item.partType) ?? PART_TYPES[0];
+  return [
+    {
+      code: part.dimensions.d1.code,
+      value: `${item.presetDimensions.d1} мм`,
+    },
+    {
+      code: part.dimensions.d2.code,
+      value: `${item.presetDimensions.d2} мм`,
+    },
+    { code: part.dimensions.h.code, value: `${item.presetDimensions.h} мм` },
+  ];
+}
 
 /**
  * Интерактивный CAD-рендер заготовки:
@@ -635,20 +681,19 @@ export function TemplateShowcase() {
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="flex flex-col gap-3">
             <p className="font-mono text-xs tracking-widest text-brand uppercase">
-              02 · Библиотека параметрических заготовок (
-              {TEMPLATE_SHOWCASE.length})
+              02 · Витрина готовых изделий ({TEMPLATE_SHOWCASE.length})
             </p>
             <h2 className="max-w-3xl text-2xl font-bold tracking-tight text-balance sm:text-3xl lg:text-4xl">
-              Витрина параметрических шаблонов
+              Готовые изделия, которые мы уже умеем печатать
             </h2>
             <p className="max-w-2xl text-base text-lab-muted">
-              Наведите курсор на карточку, чтобы увидеть внутреннюю
-              wireframe-сетку и доступные для настройки размерные оси{" "}
-              <span className="font-mono text-lab-cyan">D, H, Z</span>.
+              Проверенные модели с готовыми типоразмерами. Это не индивидуальное
+              проектирование по фото или описанию — выбирайте изделие из витрины
+              и печатайте его в подходящем материале.
             </p>
           </div>
           <div className="font-mono text-xs text-lab-muted">
-            Клик по шаблону загружает геометрию в 3D-вьюпорт
+            Клик открывает готовый типоразмер в конфигураторе
           </div>
         </div>
 
@@ -666,7 +711,7 @@ export function TemplateShowcase() {
                   : "border-lab-border bg-lab-bg text-lab-muted hover:border-lab-muted/50 hover:text-lab-text",
               )}
             >
-              Все шаблоны ({TEMPLATE_SHOWCASE.length})
+              Все изделия ({TEMPLATE_SHOWCASE.length})
             </button>
             {categories.map((category) => {
               const active = selectedCategory === category;
@@ -695,8 +740,8 @@ export function TemplateShowcase() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Поиск шаблона: шкив, втулка, РЭА..."
-              aria-label="Поиск параметрических шаблонов"
+              placeholder="Поиск изделия: шкив, втулка, корпус..."
+              aria-label="Поиск готового изделия"
               className="h-9 w-full rounded-[10px] border border-lab-border bg-lab-bg pr-8 pl-9 font-mono text-xs text-lab-text placeholder:text-lab-muted focus:border-lab-cyan focus:outline-none"
             />
             {searchQuery && (
@@ -715,6 +760,7 @@ export function TemplateShowcase() {
         <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {filteredTemplates.map((item, idx) => {
             const isHovered = hoveredId === item.id;
+            const priceRub = showcasePriceRub(item);
             return (
               <LayerReveal key={item.id} delay={idx * 0.06}>
                 <article
@@ -759,7 +805,7 @@ export function TemplateShowcase() {
                   {/* Доступные параметры D, H, Z (подсвечиваются при наведении) */}
                   <div className="flex flex-col gap-3 border-t border-lab-border pt-4">
                     <div className="grid grid-cols-3 gap-2 font-mono tabular-nums">
-                      {item.params.map((param) => (
+                      {fixedSpecs(item).map((param) => (
                         <div
                           key={param.code}
                           className={cn(
@@ -779,7 +825,7 @@ export function TemplateShowcase() {
                               {param.code}
                             </span>
                             <span className="text-[10px] text-lab-muted">
-                              парам.
+                              фикс.
                             </span>
                           </div>
                           <p className="mt-0.5 truncate text-[11px] font-medium text-lab-text">
@@ -787,6 +833,15 @@ export function TemplateShowcase() {
                           </p>
                         </div>
                       ))}
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-[10px] border border-lab-border bg-lab-bg px-2.5 py-2">
+                      <span className="font-mono text-[11px] text-lab-muted">
+                        1 шт · печать
+                      </span>
+                      <span className="font-mono text-sm font-bold text-lab-cyan tabular-nums">
+                        {priceFmt.format(priceRub)}
+                      </span>
                     </div>
 
                     <CalculatorTrigger
@@ -799,7 +854,7 @@ export function TemplateShowcase() {
                     >
                       <span className="flex items-center gap-2">
                         <SlidersHorizontal className="size-3.5 text-brand" />
-                        Открыть шаблон в 3D-конфигураторе
+                        Открыть готовый типоразмер
                       </span>
                       <ArrowUpRight className="size-4 text-brand" />
                     </CalculatorTrigger>

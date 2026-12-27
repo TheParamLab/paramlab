@@ -83,24 +83,56 @@ export function UploadHero() {
 
   return (
     <section
+      id="top"
       aria-labelledby="upload-hero-title"
       className="mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 pt-16 pb-10 sm:px-6 lg:px-8"
     >
       <div className="flex max-w-3xl flex-col items-center gap-4 text-center">
         <p className="font-mono text-sm tracking-widest text-lab-cyan uppercase">
-          3D-печать на заказ · от 990 ₽
+          3D-печать готовых моделей · от 990 ₽
         </p>
         <h1
           id="upload-hero-title"
           className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl"
         >
-          Загрузите STL — узнайте цену за 10 секунд
+          Загрузите STL — напечатаем без проектирования
         </h1>
         <p className="max-w-xl text-lg text-lab-muted">
-          Напечатаем деталь на инженерных принтерах и отправим в ближайший пункт
-          выдачи Ozon. Принтер покупать не нужно.
+          Печатаем только готовые 3D-модели: вашу STL/STEP/3MF или проверенное
+          изделие из витрины ParamLab. Отправим в ближайший пункт выдачи Ozon.
         </p>
       </div>
+
+      <div className="grid w-full max-w-4xl gap-3 sm:grid-cols-2">
+        <div className="flex items-start gap-3 rounded-2xl border border-lab-border bg-lab-surface p-4 text-left">
+          <FileUp className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
+          <div>
+            <p className="font-medium">Печать вашей готовой модели</p>
+            <p className="mt-1 text-sm text-lab-muted">
+              STL считается сразу в браузере, STEP и 3MF принимаем в кабинете.
+            </p>
+          </div>
+        </div>
+        <a
+          href="#templates"
+          className="flex items-start gap-3 rounded-2xl border border-lab-border bg-lab-surface p-4 text-left transition-colors duration-240 hover:border-brand/60"
+        >
+          <PackageOpen
+            className="mt-0.5 size-5 shrink-0 text-lab-cyan"
+            aria-hidden
+          />
+          <div>
+            <p className="font-medium">Готовые изделия ParamLab</p>
+            <p className="mt-1 text-sm text-lab-muted">
+              Проверенные модели из нашей витрины — без проектирования с нуля.
+            </p>
+          </div>
+        </a>
+      </div>
+      <p className="max-w-3xl text-center text-sm text-lab-muted">
+        Не моделируем по фото, эскизам или текстовым описаниям: печатаем только
+        готовый 3D-файл клиента или изделие из нашей витрины.
+      </p>
 
       <button
         type="button"
@@ -206,10 +238,10 @@ export function UploadHero() {
       )}
 
       <a
-        href="#calculator"
+        href="#templates"
         className="flex items-center gap-2 text-sm text-lab-muted transition-colors duration-240 hover:text-lab-text"
       >
-        Нет готовой модели? Соберите деталь в конструкторе ниже
+        Нет своей модели? Выберите готовое изделие из витрины ниже
         <ArrowDown className="size-4" aria-hidden />
       </a>
     </section>

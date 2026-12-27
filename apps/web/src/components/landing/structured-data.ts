@@ -14,15 +14,15 @@ export const structuredData = {
       name: "ParamLab",
       url: SITE_URL,
       description:
-        "Инженерная 3D-печать технических деталей и корпусов на заказ, серийное приборостроение.",
+        "3D-печать готовых моделей STL/STEP/3MF и проверенных изделий ParamLab с доставкой по России.",
       areaServed: "RU",
       priceRange: "от 1 400 ₽",
     },
     {
       "@type": "Product",
-      name: "3D-печать технических деталей и корпусов на заказ",
+      name: "3D-печать готовых STL-моделей и изделий ParamLab",
       description:
-        "Печать инженерными пластиками PETG, ASA/ABS, PA6-CF, PC и TPU по файлу STL/STEP/3MF или по размерам из онлайн-генератора. Доставка в ПВЗ по России.",
+        "Печать инженерными пластиками PETG, ASA/ABS, PA6-CF, PC и TPU по готовому файлу STL/STEP/3MF или изделию из витрины. Без моделирования по фото и описаниям. Доставка в ПВЗ по России.",
       brand: { "@id": organizationId },
       offers: {
         "@type": "AggregateOffer",

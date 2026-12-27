@@ -5,7 +5,7 @@ import { AuthCard, AuthShell } from "~/components/auth";
 export const metadata: Metadata = {
   title: "Вход и регистрация инженера — ParamLab",
   description:
-    "Создайте аккаунт или войдите без пароля в сервис параметрической 3D-печати paramlab.ru с точностью ±0.1 мм.",
+    "Создайте аккаунт или войдите без пароля в сервис 3D-печати готовых моделей paramlab.ru с точностью ±0.1 мм.",
 };
 
 export default function SignUpPage() {

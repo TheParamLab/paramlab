@@ -17,7 +17,7 @@ export function Faq() {
           04 · Инженерный справочник
         </p>
         <h2 className="mt-3 max-w-3xl text-2xl font-bold tracking-tight text-balance sm:text-3xl lg:text-4xl">
-          Частые вопросы о параметрической печати
+          Частые вопросы о печати готовых моделей
         </h2>
         <div className="mt-10">
           <Accordion className="max-w-3xl rounded-[24px] border border-lab-border bg-lab-surface px-6">

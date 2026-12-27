@@ -9,9 +9,9 @@ import { ORPCReactProvider } from "~/orpc/react";
 import "~/app/styles.css";
 
 const title =
-  "ParamLab — сервис параметрической 3D-печати деталей и корпусов на заказ";
+  "ParamLab — 3D-печать STL и готовых изделий с доставкой по России";
 const description =
-  "Инженерная параметрическая 3D-печать на заказ с точностью до 0.1 мм. Задайте размеры детали без 3D-моделирования: PETG, ABS, PA12 Nylon, PETG-CF. Доставка через Ozon.";
+  "Печать готовых 3D-моделей STL/STEP/3MF и проверенных изделий ParamLab без моделирования по фото или описанию. PETG, ABS, PA12 Nylon, PETG-CF. Доставка через Ozon.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

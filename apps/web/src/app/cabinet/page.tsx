@@ -12,7 +12,7 @@ import { api } from "~/orpc/server";
 export const metadata: Metadata = {
   title: "Пульт производства — ParamLab",
   description:
-    "Сводка по заказам, деталям и доставке в личном кабинете параметрической 3D-печати ParamLab.",
+    "Сводка по заказам, загруженным моделям и доставке в личном кабинете ParamLab.",
 };
 
 export default function CabinetPage() {

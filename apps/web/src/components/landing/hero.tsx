@@ -171,7 +171,6 @@ export function Hero() {
 
   return (
     <section
-      id="top"
       onPointerMove={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
         setCursorPos({
@@ -231,14 +230,17 @@ export function Hero() {
           <div className="flex flex-col gap-6 lg:col-span-6">
             <div className="flex flex-col gap-3">
               <h1 className="text-3xl leading-[1.08] font-bold tracking-tight text-balance text-lab-text sm:text-4xl xl:text-[44px]">
-                Детали по вашим размерам.{" "}
-                <span className="text-lab-muted">Без 3D-моделирования</span>
+                Готовые CAD-модели.{" "}
+                <span className="text-lab-muted">
+                  Без индивидуального проектирования
+                </span>
               </h1>
               <p className="max-w-xl text-base leading-relaxed text-lab-muted">
-                Задайте габариты в параметрическом конфигураторе — CAD-ядро
-                перестроит геометрию в реальном времени, проверит стенки на
-                прочность и зафиксирует цену печати с точностью до{" "}
-                <span className="font-mono text-lab-cyan">0.1 мм</span>.
+                Выберите изделие из библиотеки ParamLab и подберите типоразмер в
+                допустимых пределах — CAD-ядро проверит геометрию и зафиксирует
+                цену печати с точностью до{" "}
+                <span className="font-mono text-lab-cyan">0.1 мм</span>. Новые
+                модели по фото или описанию мы не создаем.
               </p>
             </div>
 
@@ -249,7 +251,7 @@ export function Hero() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-[11px] font-medium tracking-wider text-lab-muted uppercase">
-                      01 · Модель для редактирования
+                      01 · Готовая модель ParamLab
                     </span>
                     <span className="rounded border border-lab-border bg-lab-bg px-1.5 py-0.5 font-mono text-[10px] text-lab-cyan tabular-nums">
                       {part.code}

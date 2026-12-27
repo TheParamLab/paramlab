@@ -30,9 +30,9 @@ export default function HomePage() {
         <LandingHeader />
         <main>
           <UploadHero />
+          <TemplateShowcase />
           <Hero />
           <BentoAdvantages />
-          <TemplateShowcase />
           <ProductionCycle />
           <Faq />
         </main>
@@ -40,7 +40,7 @@ export default function HomePage() {
           <div className="flex flex-col gap-2">
             <Logo />
             <p className="text-sm text-lab-muted">
-              Инженерная лаборатория параметрической 3D-печати · Точность до{" "}
+              Печать готовых 3D-моделей и изделий ParamLab · Точность до{" "}
               <span className="font-mono text-lab-cyan">0.1 мм</span>.
             </p>
           </div>

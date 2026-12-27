@@ -179,7 +179,7 @@ export function ModelCatalogModal() {
                   id="model-catalog-modal-title"
                   className="mt-1.5 text-lg font-bold tracking-tight sm:text-xl"
                 >
-                  Каталог параметрических CAD-моделей для редактирования
+                  Каталог готовых CAD-моделей ParamLab
                 </h2>
               </div>
 
@@ -271,12 +271,12 @@ export function ModelCatalogModal() {
                     {"CATALOG_QUERY // NO_MATCH"}
                   </p>
                   <p className="text-base font-semibold text-lab-text">
-                    По запросу «{searchQuery}» шаблоны не найдены
+                    По запросу «{searchQuery}» изделия не найдены
                   </p>
                   <p className="max-w-md text-xs text-lab-muted">
-                    Сбросьте фильтр категории или выберите ближайший базовый
-                    шаблон — все диаметры, длины и высоты настраиваются с шагом
-                    1 мм.
+                    Сбросьте фильтр категории или выберите ближайшее готовое
+                    изделие — доступные диаметры, длины и высоты настраиваются с
+                    шагом 1 мм.
                   </p>
                   <button
                     type="button"
