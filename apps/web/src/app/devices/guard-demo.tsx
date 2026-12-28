@@ -14,7 +14,15 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-const alarmTemperature = 103;
+function drift(baseline: (t: number) => number, end: number) {
+  return (t: number) => {
+    const elapsed = t - 2;
+    if (elapsed < 0) return baseline(elapsed);
+    if (elapsed >= 12) return end + 0.1 * Math.sin(elapsed - 12);
+    const start = baseline(0);
+    return start + ((end - start) * elapsed) / 12;
+  };
+}
 const normalTemperature = (t: number) =>
   92 + 1.4 * Math.sin(t / 4) + 0.4 * Math.sin(t);
 const charging = (t: number) => 14.2 + 0.12 * Math.sin(t * 1.6);
@@ -29,7 +37,7 @@ const scenarios = [
     sample: normalTemperature,
     note: "Двигатель прогрет и работает на холостом ходу. Выберите «Перегрев», чтобы увидеть, как Guard реагирует на рост температуры.",
     action: "Параметры в рабочем диапазоне.",
-    critical: false,
+    thresholds: null,
   },
   {
     label: "Перегрев",
@@ -40,9 +48,9 @@ const scenarios = [
     range: [88, 115],
     sample: (t: number) =>
       t < 0 ? normalTemperature(t) : t <= 20 ? 92 + t : 112 + Math.sin(t - 20),
-    note: "В демонстрации температура растёт на 1 °C в секунду. При 99 °C появится предупреждение, а при 103 °C сработает тревога.",
+    note: "В демонстрации температура растёт на 1 °C в секунду.",
     action: "Остановитесь в безопасном месте.",
-    critical: true,
+    thresholds: { warning: 99, critical: 103, title: "Температура растёт" },
   },
   {
     label: "Давление масла",
@@ -51,30 +59,22 @@ const scenarios = [
     metric: "Давление масла",
     unit: "бар",
     range: [0, 3.5],
-    sample: (t: number) =>
-      t < -8
-        ? 2.8 + 0.1 * Math.sin(t)
-        : t < 0
-          ? 0.4 - 0.3 * t
-          : 0.4 + 0.1 * Math.sin(t),
+    sample: drift((t) => 2.8 + 0.1 * Math.sin(t), 0.4),
     note: "Для этого режима планируется отдельный подкапотный датчик. Утечка масла возможна, но по одному давлению установить причину нельзя.",
     action: "Безопасно остановитесь и заглушите двигатель.",
-    critical: true,
+    thresholds: { warning: 1.6, critical: 0.8, title: "Давление масла падает" },
   },
   {
     label: "Нет зарядки",
     icon: BatteryWarning,
-    title: "Напряжение падает",
+    title: "Низкое напряжение",
     metric: "Бортовая сеть",
     unit: "В",
     range: [10.8, 15],
-    sample: (t: number) =>
-      t < -18
-        ? charging(t)
-        : 11.8 - Math.min(t, 12) * 0.06 + 0.08 * Math.sin(t),
-    note: "Двигатель работает, а напряжение снизилось с 14,2 до 11,8 В и продолжает падать. Так может проявляться потеря зарядки.",
+    sample: drift(charging, 11.2),
+    note: "При работающем двигателе напряжение постепенно снижается с 14,2 до 11,2 В. Так может проявляться потеря зарядки.",
     action: "Проверьте систему зарядки.",
-    critical: false,
+    thresholds: { warning: 12.4, critical: 11.8, title: "Напряжение падает" },
   },
   {
     label: "Перезаряд",
@@ -83,11 +83,10 @@ const scenarios = [
     metric: "Бортовая сеть",
     unit: "В",
     range: [13.5, 17],
-    sample: (t: number) =>
-      t < -8 ? charging(t) : 16.2 + Math.min(t, 0) * 0.25 + 0.16 * Math.sin(t),
-    note: "В этом примере напряжение в сети 12 В подскочило и остаётся высоким. График помогает отличить устойчивый рост от короткого скачка.",
+    sample: drift(charging, 16.2),
+    note: "Напряжение в сети 12 В постепенно растёт с 14,2 до 16,2 В и остаётся высоким.",
     action: "Проверьте регулятор напряжения.",
-    critical: false,
+    thresholds: { warning: 15, critical: 16, title: "Напряжение растёт" },
   },
 ] as const;
 
@@ -214,20 +213,29 @@ export function GuardDemo() {
     setTime(0);
     setPaused(false);
   }
-  const heating = scenario === scenarios[1];
-  const value = scenario.sample(time);
-  const item =
-    heating && value < alarmTemperature
-      ? value < 99
-        ? { ...scenarios[0], action: "Guard отслеживает рост температуры." }
-        : {
-            ...scenario,
-            critical: false,
-            title: "Температура растёт",
-            action: "Температура приближается к порогу тревоги.",
-          }
-      : scenario;
-  const normal = item.icon === CircleCheck;
+  const value = Number(scenario.sample(time).toFixed(1));
+  const { thresholds } = scenario;
+  const reached = (limit: number) =>
+    thresholds && thresholds.critical < thresholds.warning
+      ? value <= limit
+      : value >= limit;
+  const normal = !thresholds || !reached(thresholds.warning);
+  const critical = thresholds !== null && reached(thresholds.critical);
+  const item = {
+    ...scenario,
+    critical,
+    icon: normal ? CircleCheck : scenario.icon,
+    title: normal
+      ? "Всё в норме"
+      : critical
+        ? scenario.title
+        : thresholds.title,
+    action: normal
+      ? scenarios[0].action
+      : critical
+        ? scenario.action
+        : "Показания приближаются к порогу тревоги.",
+  };
   const Icon = item.icon;
   const color = normal ? "#48e4bb" : item.critical ? "#ff6559" : "#ffbf46";
   const [min, max] = scenario.range;
@@ -346,17 +354,23 @@ export function GuardDemo() {
                       strokeLinejoin="round"
                       strokeWidth="4"
                     />
-                    {heating && (
-                      <line
-                        x1="0"
-                        x2="300"
-                        y1={y(alarmTemperature)}
-                        y2={y(alarmTemperature)}
-                        stroke="#ff6559"
-                        strokeWidth="2"
-                        strokeDasharray="7 6"
-                      />
-                    )}
+                    {thresholds &&
+                      [thresholds.warning, thresholds.critical].map((limit) => (
+                        <line
+                          key={limit}
+                          x1="0"
+                          x2="300"
+                          y1={y(limit)}
+                          y2={y(limit)}
+                          stroke={
+                            limit === thresholds.critical
+                              ? "#ff6559"
+                              : "#ffbf46"
+                          }
+                          strokeWidth="2"
+                          strokeDasharray="7 6"
+                        />
+                      ))}
                     <circle cx="300" cy={y(value)} r="5" fill={color} />
                   </svg>
                   <div className="mt-2 flex justify-between font-mono text-xs text-zinc-400">
@@ -419,6 +433,13 @@ export function GuardDemo() {
           </div>
           <p className="mt-2 min-h-20 leading-relaxed text-lab-muted">
             {scenario.note}
+            {thresholds && (
+              <span className="mt-2 block text-sm">
+                В демо предупреждение при {format(thresholds.warning)}{" "}
+                {scenario.unit}, тревога при {format(thresholds.critical)}{" "}
+                {scenario.unit}.
+              </span>
+            )}
           </p>
         </div>
       </div>

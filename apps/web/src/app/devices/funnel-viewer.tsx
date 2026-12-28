@@ -27,33 +27,43 @@ export function FunnelViewer() {
     const el = canvas.current;
     if (!el) return;
     const controller = new AbortController();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        import("./funnel-scene")
-          .then(({ createViewer }) => createViewer(el, controller.signal))
-          .then((api) => {
-            if (controller.signal.aborted) return;
-            viewer.current = api;
-            setLoad("ready");
-          })
-          .catch(() => {
-            if (!controller.signal.aborted) setLoad("error");
-          });
-      },
-      { rootMargin: "450px" },
-    );
-    observer.observe(el);
+    const loadViewer = () => {
+      import("./funnel-scene")
+        .then(({ createViewer }) => createViewer(el, controller.signal))
+        .then((api) => {
+          if (controller.signal.aborted) return;
+          viewer.current = api;
+          setLoad("ready");
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setLoad("error");
+        });
+    };
+    let observer: IntersectionObserver | undefined;
+    if (attempt === 0) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          observer?.disconnect();
+          loadViewer();
+        },
+        { rootMargin: "450px" },
+      );
+      observer.observe(el);
+    } else {
+      loadViewer();
+    }
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       controller.abort();
       viewer.current = null;
     };
-  }, []);
+  }, [attempt]);
   const locked = busy || load !== "ready";
   function go(to: number, cartridge = index) {
     if (locked || !viewer.current) return;
+    if (window.innerWidth < 1024)
+      canvas.current?.scrollIntoView({ block: "start", behavior: "instant" });
     setBusy(true);
     viewer.current.move(to, cartridge, setStep, () => {
       setStep(to);
@@ -80,6 +90,8 @@ export function FunnelViewer() {
       <div className="grid overflow-hidden rounded-3xl bg-[#0b1117] text-white lg:grid-cols-[1.4fr_1fr]">
         <div className="relative min-h-[340px] bg-[radial-gradient(ellipse_at_50%_45%,#344555,#101923_72%)] max-lg:h-[min(90vw,540px)]">
           <canvas
+            key={attempt}
+            data-attempt={attempt}
             ref={canvas}
             aria-label="Модель DF24F. Вращайте мышью или пальцем, масштабируйте колёсиком или двумя пальцами."
             className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing"

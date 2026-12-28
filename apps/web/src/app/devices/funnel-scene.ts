@@ -143,6 +143,17 @@ export async function createViewer(
   );
   sweep.rotation.x = -Math.PI / 2;
   scene.add(sweep);
+  // Schematic residue on the removed filter, the chamber and both rotors.
+  const drops = new T.InstancedMesh(
+    new T.SphereGeometry(1, 12, 8),
+    new T.MeshStandardMaterial({ color: 0x9e4907, roughness: 0.22 }),
+    30,
+  );
+  const marker = new T.Object3D();
+  drops.frustumCulled = false;
+  scene.add(drops);
+  let cleaning = false;
+  const cleaningTime = 3150;
   let span = 380,
     aspect = 1;
   function resize() {
@@ -213,9 +224,37 @@ export async function createViewer(
       if (washable)
         mesh.material.emissive.setHex(0x10e4d7).multiplyScalar(clean * 0.55);
     }
-    sweep.visible = clean > 0 && clean < 1;
-    sweep.position.set(0, 240 - 336 * clean, 0);
-    sweep.scale.setScalar(72 - 40 * clean);
+    sweep.visible = cleaning && clean > 0 && clean < 1;
+    const pass = smooth(clean / 0.68);
+    const across = smooth((clean - 0.68) / 0.32);
+    sweep.rotation.x = (-Math.PI / 2) * (1 - across);
+    sweep.position.set(0, 240 - 272 * pass, -156 * across);
+    sweep.scale.setScalar(72 - 39 * pass);
+    drops.visible = cleaning && t >= 7 && t < 8;
+    if (drops.visible) {
+      for (let i = 0; i < drops.count; i++) {
+        const a = i * 2.4;
+        const radius = 14 + (i % 6) * 7;
+        if (i < 14)
+          marker.position.set(Math.cos(a) * radius, 237, Math.sin(a) * radius);
+        else
+          marker.position.set(
+            17 * Math.cos(a),
+            -32 + 10 * Math.sin(a),
+            i < 22 ? -62 : -151,
+          );
+        const clearAt = i < 14 ? 0.18 : i < 22 ? 0.83 : 1;
+        const size = (2 + (i % 4)) * smooth((clearAt - clean) * 12);
+        marker.scale.set(
+          size,
+          i < 14 ? size * 0.55 : size,
+          i < 14 ? size : size * 0.6,
+        );
+        marker.updateMatrix();
+        drops.setMatrixAt(i, marker.matrix);
+      }
+      drops.instanceMatrix.needsUpdate = true;
+    }
     sweep.material.opacity = Math.sin(Math.PI * clean);
     span = 380 + 54 * grip + 42 * filter + 42 * raised;
     const next = new T.Vector3(-49 - 34 * grip, 44 + 24 * filter, -65 * raised);
@@ -236,10 +275,12 @@ export async function createViewer(
     cancelAnimationFrame(frame);
     const start = performance.now(),
       from = stage;
+    cleaning = target === 8;
     const swap = index !== current;
     const mid = swap ? 2 : target;
     const first =
-      Math.abs(mid - from) * 690 + (mid === 8 && from !== 8 ? 950 : 0);
+      Math.abs(mid - from) * 690 +
+      (mid === 8 && from !== 8 ? cleaningTime - 690 : 0);
     const duration = first + (swap ? 1160 + Math.abs(target - mid) * 690 : 0);
     pending = () => {
       stage = target;
@@ -259,7 +300,7 @@ export async function createViewer(
         const distance = Math.min(Math.abs(mid - from), elapsed / 690);
         stage = from + Math.sign(mid - from) * distance;
         if (mid === 8 && stage >= 7)
-          stage = 7 + (elapsed - (7 - from) * 690) / 1640;
+          stage = 7 + (elapsed - (7 - from) * 690) / cleaningTime;
       } else if (swap) {
         const f = (elapsed - first) / 1160;
         if (f >= 0.5) current = index;
@@ -269,7 +310,7 @@ export async function createViewer(
         } else
           stage = 2 + (Math.sign(target - 2) * (elapsed - first - 1160)) / 690;
       }
-      progress(Math.round(stage));
+      progress(cleaning && stage >= 7 ? 8 : Math.round(stage));
       pose(stage, slide);
       frame = requestAnimationFrame(animate);
     }
@@ -290,6 +331,9 @@ export async function createViewer(
         obj.geometry.dispose();
         obj.material.dispose();
       }
+      drops.dispose();
+      drops.material.dispose();
+      drops.geometry.dispose();
       texture.dispose();
       renderer.dispose();
     },
