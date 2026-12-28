@@ -126,6 +126,3 @@ export const adminProcedure = protectedProcedure
 
     return next();
   });
-
-// Export the context type for use in other files
-export type ORPCContext = ReturnType<typeof createORPCContext>;

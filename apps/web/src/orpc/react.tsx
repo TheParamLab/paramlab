@@ -45,13 +45,6 @@ export const client: RouterClient<typeof appRouter> =
 // Создаем утилиты для TanStack Query
 export const orpc = createTanstackQueryUtils(client);
 
-/**
- * Хук для получения типизированного oRPC клиента с TanStack Query утилитами
- */
-export const useORPC = () => {
-  return orpc;
-};
-
 export function ORPCReactProvider(props: { children: React.ReactNode }) {
   const queryClient = getQueryClient();
 

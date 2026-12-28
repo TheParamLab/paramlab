@@ -23,6 +23,7 @@ for n in scene.graph.nodes_geometry:
     elif n.startswith(('F_Shoe','F_Collar','F_Bar')): group = 'clamp'
     elif n.startswith('F_Window'): group = 'window'
     elif n.startswith('F_Seal'): group = 'seal'
+    elif n == 'F_Gear1': group = 'engineLeft'
     elif n.startswith(('F_Gear','F_Plug')): group = 'engine'
     elif n.startswith('F_Magnet'): group = 'magnet'
     elif n.startswith('C02_'): group = 'code'
@@ -32,11 +33,13 @@ for n in scene.graph.nodes_geometry:
     limit = 9500 if n in ('F_Body','H01_Rear','H02_Front') else 3500 if n.startswith(('F_Gear','F_Cam')) else 1150
     if len(part.faces)>limit:
         part = part.simplify_quadric_decimation(face_count=limit)
+    if material != 'IPS active' and len(part.faces)>32:
+        part = tm.graph.smooth_shade(part, angle=np.radians(42),facet_minarea=None)
     groups[group,material].append(part)
 for path in sorted((source/'mesh').glob('G01_*.stl')):
     part = tm.load_mesh(path)
     part.apply_transform(tm.transformations.rotation_matrix(-np.pi/2,[1,0,0]))
-    groups['gearbox','Rotors'].append(part)
+    groups['gearboxLeft' if path.stem == 'G01_Gear1' else 'gearbox','Rotors'].append(tm.graph.smooth_shade(part,angle=np.radians(42),facet_minarea=None))
 out = tm.Scene()
 for (group, material), parts in groups.items():
     geom = tm.util.concatenate(parts)

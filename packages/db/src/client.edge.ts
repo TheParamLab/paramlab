@@ -15,6 +15,4 @@ const db = drizzle(sql, {
   casing: "snake_case",
 });
 
-export default db;
-
 export { db };

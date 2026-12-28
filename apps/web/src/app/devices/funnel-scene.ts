@@ -1,3 +1,7 @@
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+import {makeLiquid} from "./funnel-liquid";
+import {makeDisplay} from "./funnel-display";
+import type {Reading} from "./funnel-meter";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -45,23 +49,32 @@ export async function createViewer(
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const scene = new T.Scene();
+ const studio=new RoomEnvironment();
+ const generator=new T.PMREMGenerator(renderer);
+ const reflection=generator.fromScene(studio,.035);
+ generator.dispose();studio.dispose();
+ scene.environment=reflection.texture;
+ scene.environmentIntensity=.68;
+ renderer.toneMapping=T.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.03;
+ const liquid=makeLiquid(scene);
   const camera = new T.OrthographicCamera(-200, 200, 200, -200, 1, 4000);
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
   controls.minZoom = 0.65;
-  controls.maxZoom = 3.6;
+  controls.maxZoom = 9;
   const center = new T.Vector3(-49, 44, 0);
   const reset = () => {
     controls.target.copy(center);
-    camera.position.copy(center).add(new T.Vector3(-535, 358, -930));
+    camera.position.copy(center).add(new T.Vector3(-464, 335, -970));
     camera.zoom = 1;
     camera.updateProjectionMatrix();
     controls.update();
   };
   reset();
-  scene.add(model, new T.HemisphereLight(0xfffaff, 0x829eb4, 1.9));
+  scene.add(model, new T.HemisphereLight(0xfffaff, 0x829eb4, .75));
   for (const [x, y, z, power] of [
-    [-2, 4, -3, 2.4],
+    [-2, 4, -3, 1.65],
     [2, 1, 2, 3],
     [-1, -3, 1, 1.2],
   ] as const) {
@@ -70,51 +83,35 @@ export async function createViewer(
     scene.add(light);
   }
 
-  const display = document.createElement("canvas");
-  display.width = 256;
-  display.height = 300;
-  const texture = new T.CanvasTexture(display);
-  texture.colorSpace = T.SRGBColorSpace;
-  let shown = -1;
-  function screen(index: number) {
-    if (shown === index) return;
-    shown = index;
-    const ctx = display.getContext("2d");
-    if (!ctx) return;
-    ctx.fillStyle = "#041420";
-    ctx.fillRect(0, 0, 256, 300);
-    ctx.fillStyle = "#72ecff";
-    ctx.textAlign = "center";
-    ctx.font = "bold 34px monospace";
-    ctx.fillText("PARAMLAB", 128, 52);
-    ctx.font = "bold 76px monospace";
-    ctx.fillText("0.00", 128, 152);
-    ctx.fillStyle = cartridges[index]?.color ?? "white";
-    ctx.fillRect(20, 178, 216, 6);
-    ctx.font = "bold 54px monospace";
-    ctx.fillText(cartridges[index]?.id ?? "", 128, 254);
-    texture.needsUpdate = true;
-  }
-  const pieces: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
+  const {texture,draw:screen}=makeDisplay();
+ let targetVolume=3300;
+ let focus="all";
+ const pieces: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   model.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return;
-    const [part, finish = ""] = obj.name.split("_");
+    const [raw, finish = ""] = obj.name.split("_");
+ const left=raw.endsWith("Left");
+ const part=left?raw.slice(0,-4):raw;
+ const rotor=["engine","gearbox","magnet"].includes(part);
+ const axis=left?-11.025:11.025;
+ if(rotor)obj.geometry.translate(-axis,32,0);
     obj.geometry.computeVertexNormals();
     const opacity =
       finish === "Window"
-        ? 0.27
+        ? 0.12
         : finish === "Clear"
-          ? 0.36
+          ? 0.18
           : finish === "Honey" && part === "base"
-            ? 0.87
+            ? 0.38
             : 1;
     obj.material.dispose();
-    obj.material = new T.MeshStandardMaterial({
+    obj.material = new T.MeshPhysicalMaterial({
       color: palette[finish] ?? "#ffae33",
       metalness: ["Nickel", "Brushed", "Rotors", "Yoke"].includes(finish)
-        ? 0.34
-        : 0.08,
-      roughness: 0.36,
+        ? .76 : .03,
+ roughness:finish==="Honey"?.2:finish==="Grip"?.68:.33,
+ clearcoat:["Honey","Window","Clear","Safety"].includes(finish)?1:.15,
+ clearcoatRoughness:.16,
       transparent: opacity < 1,
       opacity,
       depthWrite: opacity === 1,
@@ -125,11 +122,13 @@ export async function createViewer(
         "uv",
         new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2),
       );
-      obj.material.color.setHex(0);
+      obj.material.toneMapped=false;obj.material.color.setHex(0);
       obj.material.emissive.setHex(0xffffff);
       obj.material.emissiveMap = texture;
     }
-    obj.userData = { part, finish };
+    if(finish==="Honey")obj.renderOrder=3;
+ if(finish==="Running")obj.material.emissive.setHex(0x20eeaa);
+ obj.userData = { part, finish,rotor,axis,left };
     pieces.push(obj);
   });
   // A moving light traces the surfaces to clean, leaving the electronics dry.
@@ -186,7 +185,7 @@ export async function createViewer(
       seal = smooth((t - 5.5) * 2),
       gears = smooth(t - 6);
     const clean = smooth(t - 7);
-    screen(current);
+    screen(current,null,targetVolume);
     const module = cartridges[current] ?? cartridges[0];
     const accent = new T.Color(module?.color);
     for (const mesh of pieces) {
@@ -194,7 +193,8 @@ export async function createViewer(
       const dry = part === "lock" || part === "handle";
       mesh.position.set(0, 0, 0);
       mesh.rotation.set(0, 0, 0);
-      if (dry) mesh.position.x = -72 * grip;
+      if(mesh.userData.rotor)mesh.position.set(mesh.userData.axis,-32,0);
+ if (dry) mesh.position.x = -72 * grip;
       if (part === "lock") mesh.position.z = -62 * pins;
       if (part === "filter") mesh.position.y = 68 * filter;
       if (part === "clamp" || part === "cam") {
@@ -265,6 +265,40 @@ export async function createViewer(
     draw();
   }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let last:Reading|null=null;
+ function pour(data:Reading|null,target=targetVolume){
+  last=data;targetVolume=target;
+  const color=cartridges[current]?.color??"#ffad2e";
+  const active=!!data&&!data.done;
+  liquid.update(data,color);
+  screen(current,data,target);
+  for(const mesh of pieces){
+   const {part,finish,rotor,left}=mesh.userData;
+   // Positive X rotor carries liquid down the right-hand outer wall.
+   if(rotor)mesh.rotation.z=(left?1:-1)*(data?.volume??0)*Math.PI*2/235;
+   if(finish==="Running"){
+    mesh.material.color.set(data?.color??"#58ffab");
+    mesh.material.emissive.copy(mesh.material.color).multiplyScalar(data?.warning&&!data.done?1.6+.6*Math.sin(data.time*10):1);
+   }
+   if(["clamp","cam"].includes(part)){
+    const ghost=focus==="meter"||active;
+    mesh.material.transparent=ghost;
+    mesh.material.opacity=ghost?.12:1;
+    mesh.material.depthWrite=!ghost;
+   }
+  }
+  if(stage===0)span=active?496:390;
+  draw();
+ }
+ function view(mode:string){
+   focus=mode;
+   if(mode==="meter"){
+     controls.target.set(0,-32,0);camera.position.set(-96,54,-998);camera.zoom=5;
+   }else if(mode==="screen"){
+     controls.target.set(-141,166,0);camera.position.set(-836,861,-85);camera.zoom=6;
+   }else reset();
+   camera.updateProjectionMatrix();controls.update();pour(last);
+ }
   let pending: (() => void) | undefined;
   function move(
     target: number,
@@ -273,6 +307,7 @@ export async function createViewer(
     finish: () => void,
   ) {
     cancelAnimationFrame(frame);
+    if(focus!=="all"||last)view("all");pour(null);
     const start = performance.now(),
       from = stage;
     cleaning = target === 8;
@@ -334,23 +369,23 @@ export async function createViewer(
       drops.dispose();
       drops.material.dispose();
       drops.geometry.dispose();
-      texture.dispose();
+      liquid.dispose();reflection.dispose();texture.dispose();
       renderer.dispose();
     },
     { once: true },
   );
   return {
-    move,
-    reset,
+    move,pour,view,
+    reset:()=>view("all"),
     zoom: (scale: number) => {
       camera.zoom = T.MathUtils.clamp(camera.zoom * scale, 0.65, 3.6);
       draw();
     },
     rotate: (angle: number) => {
       camera.position
-        .sub(center)
+        .sub(controls.target)
         .applyAxisAngle(new T.Vector3(0, 1, 0), angle)
-        .add(center);
+        .add(controls.target);
       controls.update();
     },
     skip: () => {

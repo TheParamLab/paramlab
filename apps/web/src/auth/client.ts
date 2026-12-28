@@ -4,5 +4,3 @@ import { createAuthClient } from "better-auth/react";
 export const authClient = createAuthClient({
   plugins: [emailOTPClient(), adminClient()],
 });
-
-export const { signIn, signUp, signOut, useSession } = authClient;

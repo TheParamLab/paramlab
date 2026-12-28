@@ -1,7 +1,6 @@
 import "server-only";
 
 import { createRouterClient } from "@orpc/server";
-import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { appRouter, createORPCContext } from "@paramlab/api";
 import { headers } from "next/headers";
 import { cache } from "react";
@@ -29,11 +28,3 @@ globalThis.$client = createRouterClient(appRouter, {
 });
 
 export const api = globalThis.$client;
-
-const getClient = () => {
-  const client = globalThis.$client;
-  if (!client) throw new Error("oRPC client not initialized");
-  return client;
-};
-
-export const orpc = createTanstackQueryUtils(getClient());

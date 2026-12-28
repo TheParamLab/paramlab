@@ -9,11 +9,12 @@
       "entry": [
         ".claude/hooks/*.ts",
         "scripts/*.mjs",
-        "scripts/device-launch.ts"
+        "scripts/device-launch.ts",
+        "scripts/funnel-results.ts"
       ]
     },
     "apps/web": {
-      "ignoreDependencies": ["@paramlab/db", "@tailwindcss/postcss"]
+      "ignoreDependencies": ["@tailwindcss/postcss"]
     },
     "packages/auth": {
       "entry": ["script/auth-cli.ts"]

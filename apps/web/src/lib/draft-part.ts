@@ -192,20 +192,6 @@ export function saveDraftPart(draft: DraftPartData): void {
   }
 }
 
-export function clearDraftPart(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.removeItem(DRAFT_PART_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-  try {
-    window.localStorage.removeItem(DRAFT_PART_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-}
-
 function parseRawDraftObject(raw: unknown): DraftPartData | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as Record<string, unknown>;
