@@ -7,9 +7,15 @@ import { useCalculator } from "~/components/landing/calculator-context";
 import { NAV_LINKS } from "~/components/landing/data";
 import { APP_LINKS } from "~/components/landing/links";
 
-export function Logo() {
+export function Logo({
+  href = "#top",
+  compact = false,
+}: {
+  href?: string;
+  compact?: boolean;
+}) {
   return (
-    <a href="#top" className="flex items-center gap-2.5 text-lab-text">
+    <a href={href} className="flex items-center gap-2.5 text-lab-text">
       <svg
         viewBox="0 0 32 32"
         aria-hidden="true"
@@ -34,9 +40,11 @@ export function Logo() {
       <span className="text-lg leading-none font-bold tracking-tight">
         PARAMLAB
       </span>
-      <span className="hidden rounded-sm border border-lab-border bg-lab-surface px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-wider whitespace-nowrap text-lab-cyan uppercase sm:inline-block">
-        CAD · 0.1 MM
-      </span>
+      {!compact && (
+        <span className="hidden rounded-sm border border-lab-border bg-lab-surface px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-wider whitespace-nowrap text-lab-cyan uppercase sm:inline-block">
+          CAD · 0.1 MM
+        </span>
+      )}
     </a>
   );
 }
@@ -48,11 +56,11 @@ export function LandingHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-lab-border bg-lab-bg/90 text-lab-text backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Logo />
+        <Logo compact />
 
         <nav
           aria-label="Разделы страницы"
-          className="hidden items-center gap-x-6 lg:flex"
+          className="hidden items-center gap-x-4 xl:flex"
         >
           {NAV_LINKS.map((link) => (
             <a
@@ -87,7 +95,7 @@ export function LandingHeader() {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen(!menuOpen)}
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-lab-border bg-lab-surface text-lab-text transition-colors hover:border-lab-muted lg:hidden"
+            className="inline-flex size-9 items-center justify-center rounded-lg border border-lab-border bg-lab-surface text-lab-text transition-colors hover:border-lab-muted xl:hidden"
           >
             {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
@@ -97,7 +105,7 @@ export function LandingHeader() {
       {menuOpen && (
         <div
           id="mobile-menu"
-          className="border-t border-lab-border bg-lab-bg lg:hidden"
+          className="border-t border-lab-border bg-lab-bg xl:hidden"
         >
           <nav
             aria-label="Разделы страницы"

@@ -43,6 +43,13 @@
       "when": 1795670144306,
       "tag": "0005_order_parcel_dimensions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798486140905,
+      "tag": "0006_device_alert",
+      "breakpoints": true
     }
   ]
 }

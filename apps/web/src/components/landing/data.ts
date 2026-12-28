@@ -2,6 +2,7 @@ export const SITE_URL = "https://paramlab.ru";
 
 export const NAV_LINKS = [
   { href: "#templates", label: "Готовые изделия" },
+  { href: "/devices", label: "Готовые устройства" },
   { href: "#calculator", label: "Конфигуратор" },
   { href: "#advantages", label: "Лаборатория" },
   { href: "#workflow", label: "Цикл печати" },
