@@ -5,7 +5,7 @@ import { notifyPending } from "../packages/db/src/device-alerts";
 const [slug, mode, ...extra] = process.argv.slice(2);
 const device = devices.find((d) => d.slug === slug);
 if (!device || (mode !== undefined && mode !== "--send") || extra.length) {
-  throw new Error("bun scripts/device-launch.ts smart-funnel [--send]");
+  throw new Error("bun scripts/device-launch.ts <slug> [--send]");
 }
 
 if (!mode) {

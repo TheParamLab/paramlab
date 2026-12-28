@@ -3,7 +3,7 @@ import { Showcase } from "./showcase";
 
 const title = "Готовые устройства ParamLab";
 const description =
-  "Устройства собственной разработки ParamLab. Посмотрите, как работает умная воронка, и узнайте о начале продаж по почте.";
+  "Охранная система ParamLab Рой, монитор двигателя Guard и умная воронка для автосервиса. Выберите устройство и получите письмо, когда оно появится в продаже.";
 export const metadata = {
   title,
   description,
@@ -12,7 +12,7 @@ export const metadata = {
     title,
     description,
     url: "/devices",
-    images: [photos["smart-funnel"].cover.src],
+    images: [photos.roy.cover.src],
   },
 };
 export default function Catalog() {

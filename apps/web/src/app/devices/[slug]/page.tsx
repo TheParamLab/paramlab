@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { devices } from "../catalog";
+import { GuardDemo } from "../guard-demo";
 import { Notify } from "../notify";
 import { photos } from "../photos";
 
@@ -16,7 +17,9 @@ async function resolveDevice({ params }: Props) {
 }
 export async function generateMetadata(props: Props) {
   const device = await resolveDevice(props);
-  const title = `${device.name} · ParamLab`;
+  const title = device.name.startsWith("ParamLab ")
+    ? device.name
+    : `${device.name} · ParamLab`;
   const url = `/devices/${device.slug}`;
   return {
     title,
@@ -81,6 +84,7 @@ export default async function DevicePage(props: Props) {
             </div>
           </div>
         </div>
+        {device.slug === "guard" && <GuardDemo />}
         <section className="mt-14 grid items-center gap-8 border-t border-lab-border pt-12 lg:grid-cols-[1fr_1.35fr] lg:gap-14">
           <Image
             className="w-full rounded-3xl lg:order-last"
