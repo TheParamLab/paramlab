@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { devices } from "../catalog";
 import { FunnelDemo } from "../funnel-demo";
+import { FunnelJournal } from "../funnel-journal";
+import { FunnelViewer } from "../funnel-viewer";
 import { GuardDemo } from "../guard-demo";
 import { Notify } from "../notify";
 import { photos } from "../photos";
@@ -60,12 +62,17 @@ export default async function DevicePage(props: Props) {
             <figcaption className="mt-3 text-sm text-lab-muted">
               Визуализация устройства. Внешний вид и функции могут измениться.{" "}
               {device.slug === "smart-funnel" && (
-                <a
-                  className="mt-3 flex w-fit items-center gap-2 font-semibold text-lab-cyan hover:underline"
-                  href="#pour"
-                >
-                  ▶ Попробовать заливку
-                </a>
+                <div className="mt-3 flex flex-wrap gap-4 font-semibold text-lab-cyan">
+                  <a href="#model">3D-модель и разборка</a>
+                  <a
+                    className="flex w-fit items-center gap-2 font-semibold text-lab-cyan hover:underline"
+                    href="#pour"
+                  >
+                    ▶ Попробовать заливку
+                  </a>
+                  <a href="#fit">Подбор адаптера</a>
+                  <a href="#journal">Дневник</a>
+                </div>
               )}
             </figcaption>
           </figure>
@@ -80,7 +87,10 @@ export default async function DevicePage(props: Props) {
             <p className="my-5 text-lg leading-relaxed text-lab-muted">
               {device.description}
             </p>
-            <div className="border-t border-lab-border pt-5">
+            <div
+              id="availability"
+              className="scroll-mt-6 border-t border-lab-border pt-5"
+            >
               {device.purchaseUrl ? (
                 <a
                   className="inline-block rounded-xl bg-brand px-6 py-3 font-semibold text-brand-foreground"
@@ -94,7 +104,12 @@ export default async function DevicePage(props: Props) {
             </div>
           </div>
         </div>
-        {device.slug === "smart-funnel" && <FunnelDemo />}
+        {device.slug === "smart-funnel" && (
+          <>
+            <FunnelViewer />
+            <FunnelDemo />
+          </>
+        )}
         {device.slug === "guard" && <GuardDemo />}
         {device.slug === "roy" && <RoyDemo />}
         <section className="mt-14 grid items-center gap-8 border-t border-lab-border pt-12 lg:grid-cols-[1fr_1.35fr] lg:gap-14">
@@ -118,6 +133,7 @@ export default async function DevicePage(props: Props) {
             ))}
           </div>
         </section>
+        {device.slug === "smart-funnel" && <FunnelJournal />}
       </article>
     </>
   );

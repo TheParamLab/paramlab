@@ -27,8 +27,8 @@ export default function ResetPasswordEmail({
       footerNote={`Это автоматическое сообщение от ${APP_CONFIG.shortName}. Если вы не запрашивали сброс пароля, просто проигнорируйте его.`}
     >
       <EmailParagraph muted>
-        Мы получили запрос на сброс пароля. Нажмите кнопку ниже и задайте
-        новый пароль — старая ссылка перестанет работать после использования.
+        Мы получили запрос на сброс пароля. Нажмите кнопку ниже и задайте новый
+        пароль — старая ссылка перестанет работать после использования.
       </EmailParagraph>
 
       <EmailPanel>
@@ -49,6 +49,7 @@ export default function ResetPasswordEmail({
       <Section className="rounded-[10px] border border-solid border-lab-border bg-lab-bg px-[12px] py-[10px] text-center">
         <Link
           href={resetLink}
+          style={{ overflowWrap: "anywhere" }}
           className="font-mono text-[11px] font-bold leading-[17px] text-lab-cyan no-underline"
         >
           {resetLink}

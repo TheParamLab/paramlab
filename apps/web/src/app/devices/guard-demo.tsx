@@ -91,7 +91,14 @@ const scenarios = [
   },
 ] as const;
 
-function AlarmSound({ alarm }: { alarm: number | null }) {
+function AlarmSound({
+  run,
+  level,
+}: {
+  run: number;
+  level: "silent" | "warning" | "critical";
+}) {
+  const warnedRun = useRef<number | null>(null);
   const [audio, setAudio] = useState<AudioContext | null>(null);
   const [error, setError] = useState(false);
   const active = useRef<AudioContext | null>(null);
@@ -127,29 +134,49 @@ function AlarmSound({ alarm }: { alarm: number | null }) {
   }
 
   useEffect(() => {
-    if (!audio || alarm === null || document.hidden) return;
-    const gain = audio.createGain();
-    const tone = audio.createOscillator();
-    tone.frequency.value = 980;
-    tone.connect(gain).connect(audio.destination);
-    const start = audio.currentTime;
-    gain.gain.setValueAtTime(0, start);
-    for (const delay of [0, 0.24, 0.48]) {
-      const t = start + delay;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.13, t + 0.01);
-      gain.gain.setValueAtTime(0.13, t + 0.13);
-      gain.gain.linearRampToValueAtTime(0, t + 0.16);
+    if (!audio || level === "silent") return;
+    const critical = level === "critical";
+    let timer: number | undefined;
+    let current: GainNode | undefined;
+
+    function play(context: AudioContext) {
+      if (!critical && warnedRun.current === run) return;
+      if (!critical) warnedRun.current = run;
+      const gain = context.createGain();
+      current = gain;
+      const tone = context.createOscillator();
+      tone.frequency.value = critical ? 980 : 720;
+      tone.connect(gain).connect(context.destination);
+      const start = context.currentTime;
+      for (const delay of critical ? [0, 0.24, 0.48] : [0]) {
+        const t = start + delay;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(0.13, t + 0.01);
+        gain.gain.setValueAtTime(0.13, t + 0.13);
+        gain.gain.linearRampToValueAtTime(0, t + 0.16);
+      }
+      tone.onended = () => gain.disconnect();
+      tone.start(start);
+      tone.stop(start + (critical ? 0.65 : 0.17));
     }
-    tone.start(start);
-    tone.stop(start + 0.65);
-    const silence = () => gain.disconnect();
-    document.addEventListener("visibilitychange", silence);
+
+    const silence = () => {
+      window.clearInterval(timer);
+      current?.disconnect();
+    };
+    const sync = () => {
+      silence();
+      if (document.hidden) return;
+      play(audio);
+      if (critical) timer = window.setInterval(() => play(audio), 1800);
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
     return () => {
-      document.removeEventListener("visibilitychange", silence);
+      document.removeEventListener("visibilitychange", sync);
       silence();
     };
-  }, [audio, alarm]);
+  }, [audio, level, run]);
 
   return (
     <button
@@ -168,6 +195,7 @@ function AlarmSound({ alarm }: { alarm: number | null }) {
 export function GuardDemo() {
   const [scenario, select] = useState<(typeof scenarios)[number]>(scenarios[0]);
   const [run, setRun] = useState(0);
+  const [acknowledged, setAcknowledged] = useState(false);
   const [time, setTime] = useState(0);
   const [paused, setPaused] = useState(false);
   const id = useId();
@@ -181,6 +209,7 @@ export function GuardDemo() {
 
   function restart(next: typeof scenario) {
     setRun((n) => n + 1);
+    setAcknowledged(false);
     select(next);
     setTime(0);
     setPaused(false);
@@ -222,8 +251,9 @@ export function GuardDemo() {
         Что увидит водитель
       </h2>
       <p className="mt-3 text-lab-muted">
-        Выберите ситуацию. Включите звук, чтобы услышать сигнал при красной
-        тревоге.
+        Включите звук и выберите ситуацию. При предупреждении прозвучит один
+        короткий сигнал. При критической тревоге сигнал будет повторяться до
+        подтверждения.
       </p>
       <div className="mt-7 grid items-center gap-8 lg:grid-cols-[1fr_1.7fr]">
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
@@ -247,7 +277,16 @@ export function GuardDemo() {
                 <span>
                   ParamLab <b className="text-amber-400">Guard</b>
                 </span>
-                <AlarmSound alarm={item.critical ? run : null} />
+                <AlarmSound
+                  run={run}
+                  level={
+                    normal || acknowledged
+                      ? "silent"
+                      : item.critical
+                        ? "critical"
+                        : "warning"
+                  }
+                />
               </div>
               <div
                 role="status"
@@ -338,6 +377,27 @@ export function GuardDemo() {
               <p className="border-t border-white/10 px-4 py-4 font-medium sm:px-7 sm:text-xl">
                 {item.action}
               </p>
+              {item.critical && (
+                <div className="px-4 pb-5 sm:px-7">
+                  {acknowledged ? (
+                    <p
+                      role="status"
+                      className="flex items-center gap-2 py-3 text-sm text-zinc-300"
+                    >
+                      <CircleCheck size={18} aria-hidden="true" />
+                      Тревога подтверждена. Сигнал отключён.
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setAcknowledged(true)}
+                      className="w-full cursor-pointer rounded-xl bg-[#ff6559] px-4 py-3 font-semibold text-zinc-950 hover:brightness-110"
+                    >
+                      Подтвердить тревогу
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <div className="mt-4 flex justify-between text-sm font-medium">

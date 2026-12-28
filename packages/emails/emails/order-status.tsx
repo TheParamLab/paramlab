@@ -45,8 +45,8 @@ export default function OrderStatusEmail({
         Здравствуйте, <strong>{customerName}</strong>!
       </EmailParagraph>
       <EmailParagraph muted>
-        Производственный контур обновил этап вашего заказа. Геометрия,
-        материал и параметры печати зафиксированы в карте заказа.
+        Производственный контур обновил этап вашего заказа. Геометрия, материал
+        и параметры печати зафиксированы в карте заказа.
       </EmailParagraph>
 
       <EmailPanel className="my-[22px]">
@@ -86,6 +86,7 @@ export default function OrderStatusEmail({
           <Section className="rounded-[10px] border border-solid border-lab-border bg-lab-bg px-[12px] py-[10px] text-center">
             <Link
               href={trackingUrl}
+              style={{ overflowWrap: "anywhere" }}
               className="font-mono text-[11px] font-bold leading-[17px] text-lab-cyan no-underline"
             >
               {trackingUrl}

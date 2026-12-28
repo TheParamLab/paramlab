@@ -16,6 +16,7 @@ export default function OtpSignInEmail({
 }) {
   const action = isSignUp ? "Регистрация" : "Вход";
   const actionGenitive = isSignUp ? "регистрации" : "входа";
+  const actionAccusative = isSignUp ? "регистрацию" : "вход";
 
   return (
     <EmailLayout
@@ -29,7 +30,7 @@ export default function OtpSignInEmail({
       footerNote="Если вы не запрашивали этот код, просто проигнорируйте письмо: доступ без кода невозможен."
     >
       <EmailParagraph muted>
-        Введите одноразовый код, чтобы завершить {actionGenitive}. Он
+        Введите одноразовый код, чтобы завершить {actionAccusative}. Он
         действителен в течение 10 минут.
       </EmailParagraph>
 

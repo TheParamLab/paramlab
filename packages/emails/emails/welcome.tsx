@@ -28,8 +28,7 @@ export default function WelcomeEmail({
         <>
           Это письмо отправлено для аккаунта{" "}
           <span className="text-lab-text">{username}</span>. Если вы не
-          создавали аккаунт в {APP_CONFIG.shortName}, просто проигнорируйте
-          его.
+          создавали аккаунт в {APP_CONFIG.shortName}, просто проигнорируйте его.
         </>
       }
     >
@@ -61,6 +60,7 @@ export default function WelcomeEmail({
       <Section className="rounded-[10px] border border-solid border-lab-border bg-lab-bg px-[12px] py-[10px] text-center">
         <Link
           href={env.APP_URL}
+          style={{ overflowWrap: "anywhere" }}
           className="font-mono text-[12px] font-bold leading-[18px] text-lab-cyan no-underline"
         >
           {env.APP_URL}
