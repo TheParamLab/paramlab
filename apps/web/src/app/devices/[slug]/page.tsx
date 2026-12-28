@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { devices } from "../catalog";
+import { FunnelDemo } from "../funnel-demo";
 import { GuardDemo } from "../guard-demo";
 import { Notify } from "../notify";
 import { photos } from "../photos";
@@ -57,7 +58,15 @@ export default async function DevicePage(props: Props) {
               preload
             />
             <figcaption className="mt-3 text-sm text-lab-muted">
-              Визуализация устройства. Внешний вид и функции могут измениться.
+              Визуализация устройства. Внешний вид и функции могут измениться.{" "}
+              {device.slug === "smart-funnel" && (
+                <a
+                  className="mt-3 flex w-fit items-center gap-2 font-semibold text-lab-cyan hover:underline"
+                  href="#pour"
+                >
+                  ▶ Попробовать заливку
+                </a>
+              )}
             </figcaption>
           </figure>
           <div>
@@ -85,6 +94,7 @@ export default async function DevicePage(props: Props) {
             </div>
           </div>
         </div>
+        {device.slug === "smart-funnel" && <FunnelDemo />}
         {device.slug === "guard" && <GuardDemo />}
         {device.slug === "roy" && <RoyDemo />}
         <section className="mt-14 grid items-center gap-8 border-t border-lab-border pt-12 lg:grid-cols-[1fr_1.35fr] lg:gap-14">

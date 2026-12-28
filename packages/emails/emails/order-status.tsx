@@ -1,20 +1,13 @@
 import { APP_CONFIG, env } from "@paramlab/config";
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Link,
-  Preview,
-  Section,
-  Tailwind,
-  Text,
-} from "@react-email/components";
+import { Link, Section, Text } from "@react-email/components";
 
-import { emailTailwindConfig } from "../tailwind";
+import {
+  EmailButton,
+  EmailLayout,
+  EmailPanel,
+  EmailParagraph,
+  EmailSpecRow,
+} from "../components/email-layout";
 
 export default function OrderStatusEmail({
   customerName = "username",
@@ -32,54 +25,74 @@ export default function OrderStatusEmail({
   orderUrl?: string;
 }) {
   return (
-    <Html lang="ru">
-      <Head />
-      <Preview>{`Заказ №${orderNumber}: ${statusLabel}`}</Preview>
-      <Tailwind config={emailTailwindConfig}>
-        <Body className="mx-auto my-auto bg-white font-sans">
-          <Container className="mx-auto my-[40px] w-[465px] rounded border border-solid border-[#eaeaea] p-[20px]">
-            <Heading className="mx-0 my-[30px] p-0 text-center text-[24px] font-normal text-black">
-              Заказ №{orderNumber}
-            </Heading>
-            <Text className="text-[14px] leading-[24px] text-black">
-              Здравствуйте, {customerName}!
-            </Text>
-            <Text className="text-[14px] leading-[24px] text-black">
-              Новый этап вашего заказа в {APP_CONFIG.shortName}:{" "}
-              <strong>{statusLabel}</strong>.
-            </Text>
-            {note ? (
-              <Text className="text-[14px] leading-[24px] text-[#666666]">
-                Комментарий: {note}
-              </Text>
-            ) : null}
-            <Section className="my-[32px] text-center">
-              <Button
-                className="rounded bg-[#000000] px-[20px] py-[12px] text-center text-[14px] font-semibold text-white no-underline"
-                href={orderUrl}
-              >
-                Отследить заказ
-              </Button>
-            </Section>
-            {trackingUrl ? (
-              <Text className="text-[14px] leading-[24px] text-black">
-                Отслеживание отправления:{" "}
-                <Link href={trackingUrl} className="text-black">
-                  {trackingUrl}
-                </Link>
-              </Text>
-            ) : null}
-            <Hr className="mx-0 my-[26px] w-full border border-solid border-[#eaeaea]" />
-            <Text className="text-[12px] leading-[24px] text-[#666666]">
-              Вы получили это письмо, потому что оформили заказ в{" "}
-              <Link href={env.APP_URL} className="text-black no-underline">
-                <strong>{APP_CONFIG.shortName}</strong>
-              </Link>
-              . История этапов и фотоконтроль — в личном кабинете.
-            </Text>
-          </Container>
-        </Body>
-      </Tailwind>
-    </Html>
+    <EmailLayout
+      preview={`Заказ №${orderNumber}: ${statusLabel}`}
+      eyebrow="Production telemetry"
+      title={
+        <>
+          Заказ <span className="font-mono text-brand">№{orderNumber}</span>
+        </>
+      }
+      footerNote={
+        <>
+          Вы получили это письмо, потому что оформили заказ в{" "}
+          {APP_CONFIG.shortName}. История этапов и фотоконтроль — в личном
+          кабинете.
+        </>
+      }
+    >
+      <EmailParagraph>
+        Здравствуйте, <strong>{customerName}</strong>!
+      </EmailParagraph>
+      <EmailParagraph muted>
+        Производственный контур обновил этап вашего заказа. Геометрия,
+        материал и параметры печати зафиксированы в карте заказа.
+      </EmailParagraph>
+
+      <EmailPanel className="my-[22px]">
+        <Text className="m-0 font-mono text-[10px] font-bold uppercase leading-[15px] tracking-[1.5px] text-lab-muted">
+          Current production stage
+        </Text>
+        <Text className="m-0 my-[8px] text-[22px] font-bold leading-[28px] text-brand">
+          {statusLabel}
+        </Text>
+        <Text className="m-0 mb-[8px] font-mono text-[10px] font-medium uppercase leading-[15px] tracking-[1px] text-lab-cyan">
+          Geometry locked · queue synced
+        </Text>
+        <EmailSpecRow label="Order" value={`#${orderNumber}`} />
+        <EmailSpecRow label="Checkpoint" value="photo control active" accent />
+      </EmailPanel>
+
+      {note ? (
+        <EmailPanel className="my-[18px]">
+          <Text className="m-0 mb-[6px] font-mono text-[10px] font-bold uppercase leading-[15px] tracking-[1.4px] text-lab-cyan">
+            Комментарий производства
+          </Text>
+          <Text className="m-0 text-[14px] leading-[22px] text-lab-text">
+            {note}
+          </Text>
+        </EmailPanel>
+      ) : null}
+
+      <Section className="my-[28px] text-center">
+        <EmailButton href={orderUrl}>Открыть карту заказа</EmailButton>
+      </Section>
+
+      {trackingUrl ? (
+        <>
+          <EmailParagraph muted className="mb-[8px] mt-0 text-center">
+            Отслеживание отправления:
+          </EmailParagraph>
+          <Section className="rounded-[10px] border border-solid border-lab-border bg-lab-bg px-[12px] py-[10px] text-center">
+            <Link
+              href={trackingUrl}
+              className="font-mono text-[11px] font-bold leading-[17px] text-lab-cyan no-underline"
+            >
+              {trackingUrl}
+            </Link>
+          </Section>
+        </>
+      ) : null}
+    </EmailLayout>
   );
 }

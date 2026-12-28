@@ -1,20 +1,13 @@
 import { APP_CONFIG, env } from "@paramlab/config";
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Link,
-  Preview,
-  Section,
-  Tailwind,
-  Text,
-} from "@react-email/components";
+import { Link, Section, Text } from "@react-email/components";
 
-import { emailTailwindConfig } from "../tailwind";
+import {
+  EmailButton,
+  EmailLayout,
+  EmailPanel,
+  EmailParagraph,
+  EmailSpecRow,
+} from "../components/email-layout";
 
 export default function ResetPasswordEmail({
   resetLink = `${env.APP_URL}/auth/reset-password?token=abc123`,
@@ -22,57 +15,50 @@ export default function ResetPasswordEmail({
   resetLink?: string;
 }) {
   return (
-    <Html lang="ru">
-      <Head />
-      <Preview>Сброс пароля - {APP_CONFIG.shortName}</Preview>
-      <Tailwind config={emailTailwindConfig}>
-        <Body className="mx-auto my-auto bg-white font-sans">
-          <Container className="mx-auto my-[40px] w-[465px] rounded border border-solid border-[#eaeaea] p-[20px]">
-            <Heading className="mx-0 my-[30px] p-0 text-center text-[24px] font-normal text-black">
-              Сброс пароля в{" "}
-              <Link href={env.APP_URL} className="text-black">
-                <strong>{APP_CONFIG.shortName}</strong>
-              </Link>
-            </Heading>
-            <Text className="text-[14px] leading-[24px] text-black">
-              Здравствуйте!
-            </Text>
-            <Text className="text-[14px] leading-[24px] text-black">
-              Мы получили запрос на сброс вашего пароля. Нажмите кнопку ниже,
-              чтобы задать новый пароль:
-            </Text>
-            <Section className="my-[32px] text-center">
-              <Button
-                className="rounded bg-[#000000] px-[20px] py-[12px] text-center text-[14px] font-semibold text-white no-underline"
-                href={resetLink}
-              >
-                Сбросить пароль
-              </Button>
-            </Section>
-            <Text className="text-[14px] leading-[24px] text-black">
-              Или скопируйте и вставьте эту ссылку в браузер:
-            </Text>
-            <Link
-              href={resetLink}
-              className="text-[14px] text-blue-600 no-underline"
-            >
-              {resetLink}
-            </Link>
-            <Text className="text-[14px] leading-[24px] text-black">
-              В целях безопасности ссылка действительна в течение 1 часа.
-            </Text>
-            <Text className="text-[14px] leading-[24px] text-black">
-              Если вы не запрашивали сброс пароля, проигнорируйте это письмо или
-              свяжитесь со службой поддержки, если у вас есть опасения.
-            </Text>
-            <Hr className="mx-0 my-[26px] w-full border border-solid border-[#eaeaea]" />
-            <Text className="text-[12px] leading-[24px] text-[#666666]">
-              Это автоматическое сообщение от {APP_CONFIG.shortName}.
-              Пожалуйста, не отвечайте на него.
-            </Text>
-          </Container>
-        </Body>
-      </Tailwind>
-    </Html>
+    <EmailLayout
+      preview={`Сброс пароля — ${APP_CONFIG.shortName}`}
+      eyebrow="Credential reset request"
+      title={
+        <>
+          Сброс пароля в{" "}
+          <span className="text-brand">{APP_CONFIG.shortName}</span>
+        </>
+      }
+      footerNote={`Это автоматическое сообщение от ${APP_CONFIG.shortName}. Если вы не запрашивали сброс пароля, просто проигнорируйте его.`}
+    >
+      <EmailParagraph muted>
+        Мы получили запрос на сброс пароля. Нажмите кнопку ниже и задайте
+        новый пароль — старая ссылка перестанет работать после использования.
+      </EmailParagraph>
+
+      <EmailPanel>
+        <Text className="m-0 mb-[8px] font-mono text-[10px] font-bold uppercase leading-[15px] tracking-[1.4px] text-lab-cyan">
+          Параметры безопасного окна
+        </Text>
+        <EmailSpecRow label="Session" value="single use" />
+        <EmailSpecRow label="Expires" value="60 min" accent />
+      </EmailPanel>
+
+      <Section className="my-[28px] text-center">
+        <EmailButton href={resetLink}>Сбросить пароль</EmailButton>
+      </Section>
+
+      <EmailParagraph muted className="mb-[8px] mt-0 text-center">
+        Или откройте ссылку вручную:
+      </EmailParagraph>
+      <Section className="rounded-[10px] border border-solid border-lab-border bg-lab-bg px-[12px] py-[10px] text-center">
+        <Link
+          href={resetLink}
+          className="font-mono text-[11px] font-bold leading-[17px] text-lab-cyan no-underline"
+        >
+          {resetLink}
+        </Link>
+      </Section>
+
+      <EmailParagraph muted className="mb-0 mt-[18px]">
+        Если запрос отправили не вы, пароль останется прежним. Для спокойствия
+        можно завершить активные сеансы и включить вход по одноразовому коду.
+      </EmailParagraph>
+    </EmailLayout>
   );
 }
