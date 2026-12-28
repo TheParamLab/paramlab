@@ -35,12 +35,13 @@ const sendViaResend = async (email: EmailHtml) => {
   if (!resend) {
     throw new Error("Resend is not configured");
   }
-  await resend.emails.send({
+  const { error } = await resend.emails.send({
     to: email.to,
     from: resolveFrom(email.from),
     subject: email.subject,
     html: email.html,
   });
+  if (error) throw new Error(error.message);
 };
 
 /**

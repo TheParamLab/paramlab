@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BentoAdvantages } from "~/components/landing/bento-advantages";
 import { CalculatorProvider } from "~/components/landing/calculator-context";
 import { NAV_LINKS } from "~/components/landing/data";
@@ -9,6 +10,8 @@ import { ProductionCycle } from "~/components/landing/production-cycle";
 import { structuredData } from "~/components/landing/structured-data";
 import { TemplateShowcase } from "~/components/landing/template-showcase";
 import { UploadHero } from "~/components/landing/upload-hero";
+import { LEGAL_ENTITY, LEGAL_LINKS } from "~/lib/legal";
+import { Showcase } from "./devices/showcase";
 
 // `<` экранируем, чтобы текст данных не мог закрыть тег <script>.
 const jsonLd = JSON.stringify(structuredData).replace(/</g, "\\u003c");
@@ -31,12 +34,13 @@ export default function HomePage() {
         <main>
           <UploadHero />
           <TemplateShowcase />
+          <Showcase home />
           <Hero />
           <BentoAdvantages />
           <ProductionCycle />
           <Faq />
         </main>
-        <footer className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+        <footer className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 md:flex-row md:flex-wrap md:items-center md:justify-between lg:px-8">
           <div className="flex flex-col gap-2">
             <Logo />
             <p className="text-sm text-lab-muted">
@@ -58,6 +62,28 @@ export default function HomePage() {
               </a>
             ))}
           </nav>
+          <div className="flex w-full flex-col gap-2 border-t border-lab-border pt-6">
+            <p className="text-xs leading-relaxed text-lab-muted">
+              {LEGAL_ENTITY.line}
+            </p>
+            <nav
+              aria-label="Юридические документы в подвале"
+              className="flex flex-wrap gap-x-6 gap-y-2"
+            >
+              <Link
+                href={LEGAL_LINKS.oferta}
+                className="text-xs text-lab-muted transition-colors duration-240 hover:text-lab-text"
+              >
+                Публичная оферта
+              </Link>
+              <Link
+                href={LEGAL_LINKS.privacy}
+                className="text-xs text-lab-muted transition-colors duration-240 hover:text-lab-text"
+              >
+                Политика конфиденциальности
+              </Link>
+            </nav>
+          </div>
         </footer>
       </div>
     </CalculatorProvider>

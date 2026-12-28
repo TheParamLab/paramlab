@@ -1,3 +1,4 @@
+import { LEGAL_ENTITY } from "~/lib/legal";
 import { FAQ, SITE_URL } from "./data";
 import { MIN_ORDER } from "./pricing";
 
@@ -12,6 +13,8 @@ export const structuredData = {
       "@type": ["Organization", "ManufacturingBusiness"],
       "@id": organizationId,
       name: "ParamLab",
+      legalName: LEGAL_ENTITY.executor,
+      taxID: LEGAL_ENTITY.inn,
       url: SITE_URL,
       description:
         "3D-печать готовых моделей STL/STEP/3MF и проверенных изделий ParamLab с доставкой по России.",

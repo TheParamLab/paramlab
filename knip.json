@@ -6,7 +6,11 @@
   },
   "workspaces": {
     ".": {
-      "entry": [".claude/hooks/*.ts", "scripts/*.mjs"]
+      "entry": [
+        ".claude/hooks/*.ts",
+        "scripts/*.mjs",
+        "scripts/device-launch.ts"
+      ]
     },
     "apps/web": {
       "ignoreDependencies": ["@paramlab/db", "@tailwindcss/postcss"]

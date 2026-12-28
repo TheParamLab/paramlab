@@ -1,12 +1,13 @@
 import { ThemeToggle } from "@paramlab/ui";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
+import { LEGAL_LINKS } from "~/lib/legal";
 import { ContextPanel } from "./context-panel";
 
 /**
  * Split-Screen оболочка страниц авторизации paramlab.ru (Dark Engineering Theme):
  * - Десктоп (lg:grid-cols-[45%_55%]): слева рабочая зона #0E1014 с логотипом,
- *   ссылкой «← Вернуться в конфигуратор» (/), карточкой AuthCard (max-w-[400px])
+ *   ссылкой «← Вернуться в конфигуратор» (/), карточкой AuthCard (max-w-100)
  *   и строкой политики конфиденциальности; справа ContextPanel с миллиметровкой,
  *   вращающейся wireframe-моделью и мини-паспортом детали (или 3 инженерными фактами).
  * - Мобильные (< lg): только левая рабочая зона по центру без горизонтального скролла.
@@ -70,9 +71,9 @@ export function AuthShell({
           </div>
         </header>
 
-        {/* Центр: AuthCard (max-w-[400px], w-full) */}
+        {/* Центр: AuthCard (max-w-100, w-full) */}
         <main className="my-8 flex flex-1 items-center justify-center">
-          <div className="flex w-full max-w-[400px] flex-col items-center">
+          <div className="flex w-full max-w-100 flex-col items-center">
             {children}
           </div>
         </main>
@@ -80,12 +81,19 @@ export function AuthShell({
         {/* Низ: лаконичная строка о согласии с политикой конфиденциальности */}
         <footer className="text-center lg:text-left">
           <p className="text-xs leading-relaxed text-lab-muted">
-            Продолжая вход, вы соглашаетесь с условиями{" "}
+            Продолжая вход, вы соглашаетесь с{" "}
             <Link
-              href="/#faq"
+              href={LEGAL_LINKS.privacy}
               className="text-lab-text/80 underline underline-offset-4 transition-colors hover:text-lab-text"
             >
-              политики конфиденциальности и обработки персональных данных
+              политикой конфиденциальности и обработки персональных данных
+            </Link>{" "}
+            и{" "}
+            <Link
+              href={LEGAL_LINKS.oferta}
+              className="text-lab-text/80 underline underline-offset-4 transition-colors hover:text-lab-text"
+            >
+              публичной офертой
             </Link>{" "}
             paramlab.ru.
           </p>
