@@ -73,7 +73,7 @@ jobs:
     name: Deploy to k3s
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -87,6 +87,94 @@ jobs:
           mkdir -p ~/.kube
           printf '%s' '${{ secrets.KUBECONFIG }}' > ~/.kube/config
           chmod 600 ~/.kube/config
+
+      # Миграции запускаются внутри кластера: PostgreSQL не exposed наружу.
+      # Job использует только что собранный image, поэтому SQL и код мигратора
+      # всегда соответствуют деплоемой версии. Ошибка миграции останавливает deploy.
+      - name: Run database migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${REGISTRY}/${IMAGE_NAME}:${{ github.sha }}"
+
+          kubectl config use-context "${KUBE_CONTEXT}"
+          kubectl delete job/web-migrate -n "${NAMESPACE}" \
+            --ignore-not-found --wait=true
+          cat <<EOF | kubectl apply -f -
+          apiVersion: batch/v1
+          kind: Job
+          metadata:
+            name: web-migrate
+            namespace: ${NAMESPACE}
+            labels:
+              app.kubernetes.io/name: web-migrate
+              app.kubernetes.io/part-of: paramlab
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: 300
+            ttlSecondsAfterFinished: 86400
+            template:
+              metadata:
+                labels:
+                  app.kubernetes.io/name: web-migrate
+                  app.kubernetes.io/part-of: paramlab
+              spec:
+                automountServiceAccountToken: false
+                imagePullSecrets:
+                  - name: ghcr
+                restartPolicy: Never
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 1000
+                  runAsGroup: 1000
+                  seccompProfile:
+                    type: RuntimeDefault
+                containers:
+                  - name: migrate
+                    image: ${image}
+                    imagePullPolicy: IfNotPresent
+                    command: ["node", "packages/db/src/migrate.mjs"]
+                    envFrom:
+                      - secretRef:
+                          name: paramlab-db
+                    resources:
+                      requests:
+                        cpu: 10m
+                        memory: 64Mi
+                      limits:
+                        memory: 256Mi
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities:
+                        drop: ["ALL"]
+          EOF
+
+          deadline=$((SECONDS + 330))
+          while true; do
+            conditions="$(kubectl get job/web-migrate -n "${NAMESPACE}" \
+              -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}' \
+              2>/dev/null || true)"
+
+            if printf '%s\n' "$conditions" | grep -qx 'Complete=True'; then
+              break
+            fi
+            if printf '%s\n' "$conditions" | grep -qx 'Failed=True'; then
+              echo "::error::Database migrations failed. Job logs:"
+              kubectl logs job/web-migrate -n "${NAMESPACE}" \
+                --all-containers --tail=200 || true
+              exit 1
+            fi
+            if (( SECONDS >= deadline )); then
+              echo "::error::Timed out waiting for database migrations. Job logs:"
+              kubectl logs job/web-migrate -n "${NAMESPACE}" \
+                --all-containers --tail=200 || true
+              kubectl describe job/web-migrate -n "${NAMESPACE}" || true
+              exit 1
+            fi
+            sleep 5
+          done
+
+          kubectl logs job/web-migrate -n "${NAMESPACE}" --all-containers --tail=200
 
       - name: Roll out new image
         run: |

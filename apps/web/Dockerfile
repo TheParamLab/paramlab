@@ -18,6 +18,12 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 # Пакеты, которые собираются в dist/ (@paramlab/config, @paramlab/emails, ...).
 RUN bun turbo run build -F "@paramlab/web^..."
 
+# CLI миграций не входит в server bundle Next.js, поэтому собирается отдельно.
+# В runner копируются только self-contained JS и SQL-файлы миграций.
+RUN bun build packages/db/src/scripts/migrate.ts \
+    --target node \
+    --outfile migration-build/migrate.mjs
+
 # NEXT_PUBLIC_* вшиваются в клиентский бандл, поэтому задаются при сборке.
 ARG NEXT_PUBLIC_APP_URL=https://paramlab.ru
 ARG NEXT_PUBLIC_APP_NAME=ParamLab
@@ -47,6 +53,8 @@ ENV NODE_ENV=production \
 # Каталога public у приложения нет.
 COPY --from=builder --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=builder --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=builder --chown=node:node /repo/migration-build/migrate.mjs ./packages/db/src/migrate.mjs
+COPY --from=builder --chown=node:node /repo/packages/db/migrations ./packages/db/migrations
 
 USER node
 EXPOSE 3000
