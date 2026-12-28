@@ -89,7 +89,7 @@ export async function createViewer(
  const pieces: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   model.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return;
-    const [raw, finish = ""] = obj.name.split("_");
+    const [raw="", finish = ""] = obj.name.split("_");
  const left=raw.endsWith("Left");
  const part=left?raw.slice(0,-4):raw;
  const rotor=["engine","gearbox","magnet"].includes(part);
@@ -307,7 +307,7 @@ export async function createViewer(
     finish: () => void,
   ) {
     cancelAnimationFrame(frame);
-    if(focus!=="all"||last)view("all");pour(null);
+    if(focus!=="all"||last)view("all");pour(null,3300);
     const start = performance.now(),
       from = stage;
     cleaning = target === 8;

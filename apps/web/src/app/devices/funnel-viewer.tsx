@@ -8,6 +8,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import {FunnelControl} from "./funnel-control";
 import { cartridges, steps } from "./funnel-parts";
 import type { createViewer } from "./funnel-scene";
 
@@ -21,7 +22,8 @@ export function FunnelViewer() {
   const [load, setLoad] = useState("wait");
   const [step, setStep] = useState(0);
   const [index, setIndex] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [running,setRunning]=useState(false);
+ const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const el = canvas.current;
@@ -59,7 +61,7 @@ export function FunnelViewer() {
       viewer.current = null;
     };
   }, [attempt]);
-  const locked = busy || load !== "ready";
+  const locked = busy || running || load !== "ready";
   function go(to: number, cartridge = index) {
     if (locked || !viewer.current) return;
     if (window.innerWidth < 1024)
@@ -81,14 +83,14 @@ export function FunnelViewer() {
     >
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Разберите воронку в 3D
+          Заливка и разборка в 3D
         </h2>
         <span className="font-mono text-xs tracking-widest text-lab-cyan">
           DF24F / GRAVITY
         </span>
       </div>
-      <div className="grid overflow-hidden rounded-3xl bg-[#0b1117] text-white lg:grid-cols-[1.4fr_1fr]">
-        <div className="relative min-h-[340px] bg-[radial-gradient(ellipse_at_50%_45%,#344555,#101923_72%)] max-lg:h-[min(90vw,540px)]">
+      <div className="grid overflow-clip rounded-3xl bg-[#0b1117] text-white lg:grid-cols-[1.4fr_1fr]">
+        <div className="relative min-h-[312px] bg-[radial-gradient(ellipse_at_48%_44%,#4a5861,#121c25_74%)] max-lg:h-[min(88vw,48svh)] lg:sticky lg:top-4 lg:h-[min(78vh,730px)] lg:min-h-[550px]">
           <canvas
             key={attempt}
             data-attempt={attempt}
@@ -170,7 +172,9 @@ export function FunnelViewer() {
             </div>
           )}
         </div>
-        <div className="flex flex-col gap-5 p-5 sm:p-8">
+        <div className="flex flex-col gap-4 p-4 sm:p-6">
+ {step===0&&!busy&&load==="ready"&&<FunnelControl viewer={viewer} canvas={canvas} setRunning={setRunning}/>}
+ <div className="flex flex-col gap-3 border-t border-white/15 pt-3">
           <div className="flex items-center justify-between">
             <span className="font-mono text-xs tracking-widest text-cyan-300">
               ЭТАП {step + 1} / {steps.length}
@@ -196,10 +200,10 @@ export function FunnelViewer() {
               </button>
             </div>
           </div>
-          <div aria-live="polite" className="min-h-36">
+          {step!==0&&<div aria-live="polite" className="min-h-36">
             <h3 className="mb-2 text-2xl font-semibold">{stage[0]}</h3>
             <p className="text-sm leading-relaxed text-slate-300">{stage[1]}</p>
-          </div>
+          </div>}
           <div className="grid grid-cols-2 gap-2">
             {(
               [
@@ -253,12 +257,12 @@ export function FunnelViewer() {
             <p className="mt-3 text-sm text-slate-300">
               {selected?.id} · {selected?.note}
             </p>
-          </fieldset>
+          </fieldset></div>
         </div>
       </div>
       <p className="mt-3 text-sm text-lab-muted">
         Вращайте модель пальцем или мышью. При смене жидкости меняется весь
-        тракт, ручка остаётся. Цвета условные. Перемещения показаны схематично.
+        тракт, ручка остаётся. Поток ускорен, обороты замедлены для наглядности. Цвета и показания условные.
       </p>
     </section>
   );
