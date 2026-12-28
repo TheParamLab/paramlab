@@ -15,7 +15,7 @@
     "typecheck": "bun --env-file=../../.env run next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.34",
+    "@hookform/resolvers": "^7.0.37",
     "@opentelemetry/api": "1.10.0",
     "@opentelemetry/instrumentation": "0.303.0",
     "@orpc/client": "2.0.0-beta.55",
@@ -30,7 +30,7 @@
     "@paramlab/ui": "workspace:*",
     "@paramlab/validators": "workspace:*",
     "@t3-oss/env-nextjs": "0.13.11",
-    "@tanstack/react-query": "^5.108.11",
+    "@tanstack/react-query": "^5.109.0",
     "@vercel/otel": "^2.3.0",
     "better-auth": "1.7.32",
     "lucide-react": "^1.96.0",
