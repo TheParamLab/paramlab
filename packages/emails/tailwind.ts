@@ -24,6 +24,25 @@ export const emailTailwindConfig = {
       "foreground-muted": gray.gray11,
       border: gray.gray4,
 
+      brand: {
+        DEFAULT: "#ff5c1a",
+        hover: "#ff7a3d",
+        soft: "#ff8a5c",
+        foreground: "#0e1014",
+      },
+      lab: {
+        bg: "#0e1014",
+        surface: "#161920",
+        elevated: "#1e232d",
+        inset: "#12151b",
+        border: "#262b36",
+        "border-strong": "#2a3038",
+        text: "#f2f4f7",
+        muted: "#8a93a2",
+        cyan: "#00d1ff",
+        ready: "#10b981",
+      },
+
       gray: {
         DEFAULT: gray.gray9,
         "foreground-muted": gray.gray11,
@@ -118,6 +137,16 @@ export const emailTailwindConfig = {
       },
     },
 
+    fontFamily: {
+      sans: ["Onest", "Segoe UI", "Arial", "sans-serif"],
+      mono: [
+        "JetBrains Mono",
+        "SFMono-Regular",
+        "Consolas",
+        "Liberation Mono",
+        "monospace",
+      ],
+    },
     fontSize: {
       xs: ["12px", { lineHeight: "16px" }],
       sm: ["14px", { lineHeight: "20px" }],

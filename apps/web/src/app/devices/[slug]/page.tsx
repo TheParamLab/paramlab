@@ -6,6 +6,7 @@ import { devices } from "../catalog";
 import { GuardDemo } from "../guard-demo";
 import { Notify } from "../notify";
 import { photos } from "../photos";
+import { RoyDemo } from "../roy-demo";
 
 type Props = { params: Promise<{ slug: string }> };
 export function generateStaticParams() {
@@ -85,6 +86,7 @@ export default async function DevicePage(props: Props) {
           </div>
         </div>
         {device.slug === "guard" && <GuardDemo />}
+        {device.slug === "roy" && <RoyDemo />}
         <section className="mt-14 grid items-center gap-8 border-t border-lab-border pt-12 lg:grid-cols-[1fr_1.35fr] lg:gap-14">
           <Image
             className="w-full rounded-3xl lg:order-last"

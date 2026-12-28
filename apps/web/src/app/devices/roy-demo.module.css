@@ -1,0 +1,38 @@
+.marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  background: #101316;
+  border: 2px solid;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 0 32px currentColor;
+}
+.notice {
+  margin-top: 20px;
+  padding: 18px;
+  background: #1c232b;
+  border-radius: 16px;
+  min-height: 170px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marker::before, .marker::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid;
+    border-radius: 50%;
+    animation: ripple 1.4s ease-out 3 both;
+  }
+  .marker::after { animation-delay: .4s; }
+  .trace { stroke-dasharray: 1; animation: draw .85s ease-out; }
+  .notice { animation: reveal .35s .2s ease-out backwards; }
+}
+@keyframes ripple {
+  from { transform: scale(1); opacity: .9; }
+  to { transform: scale(3.2); opacity: 0; }
+}
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes reveal { from { opacity: 0; transform: translateY(8px); } }
