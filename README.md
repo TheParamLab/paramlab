@@ -27,28 +27,28 @@
 
 ## Технологический стек
 
-| Слой | Технологии |
-| --- | --- |
-| Runtime и monorepo | Bun, Turborepo, TypeScript |
-| Web | Next.js 16 App Router, React 19, Cache Components/PPR, React Compiler |
-| UI | Tailwind CSS v4, shadcn/ui/Base UI |
-| API | oRPC 2 beta, TanStack Query, Zod |
-| Database | PostgreSQL, Drizzle ORM, PGlite для unit-тестов |
-| Auth | Better Auth, admin plugin, bootstrap-список `ADMIN_EMAILS` |
-| Background jobs | Hatchet; без token задачи выполняются inline |
-| Email | React Email, Yandex Cloud Postbox, Resend, inbucket локально |
-| Storage | Yandex Object Storage по S3 API |
-| Платежи и доставка | YooKassa, Ozon Delivery API |
-| Observability | OpenTelemetry, structured logger с `trace_id`/`span_id` |
-| Качество | Biome, sherif, knip, Bun tests, Playwright |
-| Production | Docker, GHCR, k3s, Traefik, PostgreSQL StatefulSet |
+| Слой               | Технологии                                                            |
+| ------------------ | --------------------------------------------------------------------- |
+| Runtime и monorepo | Bun, Turborepo, TypeScript                                            |
+| Web                | Next.js 16 App Router, React 19, Cache Components/PPR, React Compiler |
+| UI                 | Tailwind CSS v4, shadcn/ui/Base UI                                    |
+| API                | oRPC 2 beta, TanStack Query, Zod                                      |
+| Database           | PostgreSQL, Drizzle ORM, PGlite для unit-тестов                       |
+| Auth               | Better Auth, admin plugin, bootstrap-список `ADMIN_EMAILS`            |
+| Background jobs    | Hatchet; без токена задачи выполняются inline                         |
+| Email              | React Email, Yandex Cloud Postbox, Resend, inbucket локально          |
+| Storage            | Yandex Object Storage по S3 API                                       |
+| Платежи и доставка | YooKassa, Ozon Delivery API                                           |
+| Observability      | OpenTelemetry, structured logger с `trace_id`/`span_id`               |
+| Качество           | Biome, sherif, knip, Bun tests, Playwright                            |
+| Production         | Docker, GHCR, k3s, Traefik, PostgreSQL StatefulSet                    |
 
 ## Требования
 
 - Bun `1.4.x` — версия зафиксирована в `packageManager` корневого `package.json`;
 - Node.js `>=24.11.1 <25` — используется в production runtime и Docker-образе;
 - Docker или Docker Desktop для локальных PostgreSQL и inbucket;
-- Git Bash/WSL на Windows удобны для shell-команд, но основные package scripts
+- Git Bash/WSL на Windows удобны для shell-команд, но основные package-скрипты
   кроссплатформенные.
 
 ## Быстрый старт
@@ -87,30 +87,30 @@ bun jobs:dev
 `bun run <script>`: короткие `bun build` и `bun test` могут вызвать встроенные
 команды Bun вместо скриптов из `package.json`.
 
-| Команда | Назначение |
-| --- | --- |
-| `bun dev` | запустить Next.js app и зависимые workspace packages в watch-режиме |
-| `bun dev:web` | то же для web-приложения |
-| `bun dev:all` | запустить все dev-скрипты в monorepo |
-| `bun jobs:dev` | запустить Hatchet worker в watch-режиме |
-| `bun run build` | собрать все apps/packages через Turborepo |
-| `bun typecheck` | TypeScript typecheck всех workspaces |
-| `bun check` | проверить lint и formatting через Biome |
-| `bun check:fix` | автоматически исправить lint/formatting |
-| `bun run test` | запустить unit-тесты |
-| `bun lint:ws` | проверить consistency workspace package.json через sherif |
-| `bun lint:deps` | найти unused files/exports/dependencies через knip |
-| `bun e2e` | запустить Playwright E2E; нужны Postgres и миграции |
-| `bun db:generate` | создать SQL migration по diff схемы Drizzle |
-| `bun db:migrate` | применить pending migrations |
-| `bun db:check` | offline-проверка consistency migrations |
-| `bun db:baseline` | одноразовый baseline для базы, созданной через `db:push` |
-| `bun db:push` | push схемы без migration; только для временных БД |
-| `bun db:studio` | открыть Drizzle Studio |
-| `bun storage:cors` | одноразово применить CORS rules для bucket |
-| `bun auth:generate` | регенерировать Better Auth schema |
-| `bun ui-add` | добавить компонент shadcn/ui |
-| `bun clean` | удалить node_modules/build artifacts через root script |
+| Команда             | Назначение                                                          |
+| ------------------- | ------------------------------------------------------------------- |
+| `bun dev`           | запустить Next.js app и зависимые workspace packages в watch-режиме |
+| `bun dev:web`       | то же для web-приложения                                            |
+| `bun dev:all`       | запустить все dev-скрипты в monorepo                                |
+| `bun jobs:dev`      | запустить Hatchet worker в watch-режиме                             |
+| `bun run build`     | собрать все apps/packages через Turborepo                           |
+| `bun typecheck`     | TypeScript typecheck всех workspaces                                |
+| `bun check`         | проверить lint и formatting через Biome                             |
+| `bun check:fix`     | автоматически исправить lint/formatting                             |
+| `bun run test`      | запустить unit-тесты                                                |
+| `bun lint:ws`       | проверить consistency workspace package.json через sherif           |
+| `bun lint:deps`     | найти unused files/exports/dependencies через knip                  |
+| `bun e2e`           | запустить Playwright E2E; нужны Postgres и миграции                 |
+| `bun db:generate`   | создать SQL migration по diff схемы Drizzle                         |
+| `bun db:migrate`    | применить pending migrations                                        |
+| `bun db:check`      | offline-проверка consistency migrations                             |
+| `bun db:baseline`   | одноразовый baseline для базы, созданной через `db:push`            |
+| `bun db:push`       | push схемы без migration; только для временных БД                   |
+| `bun db:studio`     | открыть Drizzle Studio                                              |
+| `bun storage:cors`  | одноразово применить CORS rules для bucket                          |
+| `bun auth:generate` | регенерировать Better Auth schema                                   |
+| `bun ui-add`        | добавить компонент shadcn/ui                                        |
+| `bun clean`         | удалить node_modules/build artifacts через root script              |
 
 Проверка перед завершением задачи:
 
