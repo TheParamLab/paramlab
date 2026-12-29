@@ -29,6 +29,11 @@ export const emailTailwindConfig = {
         hover: "#ff7a3d",
         soft: "#ff8a5c",
         foreground: "#0e1014",
+        action: {
+          DEFAULT: "#c84a12",
+          hover: "#ad3f0f",
+          foreground: "#ffffff",
+        },
       },
       lab: {
         bg: "#0e1014",

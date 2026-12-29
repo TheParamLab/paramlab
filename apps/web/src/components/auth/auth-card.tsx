@@ -336,7 +336,7 @@ export function AuthCard({ initialStep = "method", className }: AuthCardProps) {
               <button
                 type="submit"
                 disabled={isSendingCode}
-                className="cta-border-beam relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-[12px] bg-brand px-5 text-sm font-bold text-brand-foreground transition-transform duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan active:scale-[0.99] disabled:cursor-wait disabled:opacity-90"
+                className="cta-primary relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-[12px] bg-brand-action px-5 text-sm font-bold text-brand-action-foreground transition duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-brand-action-hover outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan active:scale-[0.99] disabled:cursor-wait disabled:opacity-90"
               >
                 <span>{isSendingCode ? "Проверка..." : "Получить код"}</span>
                 {!isSendingCode && <ArrowRight className="size-4" />}
@@ -449,7 +449,7 @@ export function AuthCard({ initialStep = "method", className }: AuthCardProps) {
               <button
                 type="submit"
                 disabled={isVerifyingOtp || !/^[0-9]{6}$/.test(otpValue)}
-                className="cta-border-beam relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-[12px] bg-brand px-5 text-sm font-bold text-brand-foreground transition-transform duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan disabled:cursor-not-allowed disabled:opacity-70"
+                className="cta-primary relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-[12px] bg-brand-action px-5 text-sm font-bold text-brand-action-foreground transition duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-brand-action-hover outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan disabled:cursor-not-allowed disabled:opacity-70"
               >
                 <span>
                   {isVerifyingOtp ? "Проверка..." : "Подтвердить и войти"}

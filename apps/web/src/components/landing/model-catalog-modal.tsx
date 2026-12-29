@@ -321,7 +321,7 @@ export function ModelCatalogModal() {
                               {model.code} · {model.category}
                             </span>
                             {isSelected ? (
-                              <span className="inline-flex items-center gap-1 rounded border border-brand/50 bg-brand/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand">
+                              <span className="inline-flex items-center gap-1 rounded border border-brand/50 bg-brand/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand-soft">
                                 <Check className="size-3" />В РЕДАКТОРЕ
                               </span>
                             ) : (
@@ -376,7 +376,7 @@ export function ModelCatalogModal() {
                             className={cn(
                               "flex h-9 w-full items-center justify-center gap-2 rounded-[10px] border font-mono text-xs font-semibold transition-colors",
                               isSelected
-                                ? "border-brand bg-brand text-brand-foreground"
+                                ? "border-brand-action bg-brand-action text-brand-action-foreground"
                                 : "border-lab-border bg-lab-surface text-lab-text hover:border-brand hover:bg-brand/15",
                             )}
                           >

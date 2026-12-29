@@ -9,7 +9,7 @@ import { LEGAL_ENTITY, LEGAL_LINKS } from "~/lib/legal";
  */
 export default function LegalLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-lab-bg text-lab-text selection:bg-brand selection:text-brand-foreground">
+    <div className="flex min-h-screen flex-col bg-lab-bg text-lab-text selection:bg-brand-action selection:text-brand-action-foreground">
       <header className="border-b border-lab-border bg-lab-bg/90">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link

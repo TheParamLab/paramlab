@@ -41,7 +41,7 @@ export function Showcase({ home = false }: { home?: boolean }) {
                 {device.name}
               </h2>
               <p className="mt-3 mb-7 text-lg text-zinc-300">{device.lead}</p>
-              <span className="mt-auto inline-flex items-center gap-3 rounded-xl bg-brand px-5 py-3 font-semibold text-brand-foreground">
+              <span className="mt-auto inline-flex items-center gap-3 rounded-xl bg-brand-action px-5 py-3 font-semibold text-brand-action-foreground transition-colors group-hover:bg-brand-action-hover">
                 Об устройстве{" "}
                 <ArrowUpRight className="size-5 transition-transform group-hover:translate-x-1" />
               </span>

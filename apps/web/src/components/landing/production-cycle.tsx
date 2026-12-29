@@ -87,7 +87,7 @@ export function ProductionCycle() {
                           className={cn(
                             "flex size-9 items-center justify-center rounded-lg border font-mono text-sm font-bold tabular-nums transition-colors duration-240",
                             isActive
-                              ? "border-brand bg-brand text-brand-foreground"
+                              ? "border-brand-action bg-brand-action text-brand-action-foreground"
                               : "border-lab-border bg-lab-surface text-lab-muted",
                           )}
                         >
@@ -97,7 +97,7 @@ export function ProductionCycle() {
                           className={cn(
                             "size-5",
                             idx === activeIndex
-                              ? "text-brand"
+                              ? "text-brand-soft"
                               : "text-lab-cyan",
                           )}
                         />
@@ -125,7 +125,9 @@ export function ProductionCycle() {
                     <span
                       className={cn(
                         "font-semibold",
-                        idx === activeIndex ? "text-brand" : "text-lab-ready",
+                        idx === activeIndex
+                          ? "text-brand-soft"
+                          : "text-lab-ready",
                       )}
                     >
                       {idx === 0

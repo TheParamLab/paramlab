@@ -70,7 +70,7 @@ export function Notify({ slug }: { slug: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-brand-foreground transition hover:brightness-110 disabled:opacity-60"
+        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-action px-4 py-3 font-semibold text-brand-action-foreground transition-colors hover:bg-brand-action-hover disabled:opacity-60"
       >
         <Bell className="size-5" />
         {pending ? "Сохраняем…" : "Уведомить меня"}

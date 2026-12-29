@@ -149,7 +149,7 @@ export function FunnelControl({
               );
             } else begin();
           }}
-          className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-3 py-3 font-semibold text-brand-foreground disabled:opacity-70"
+          className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-action px-3 py-3 font-semibold text-brand-action-foreground transition-colors hover:bg-brand-action-hover disabled:opacity-70"
         >
           {active ? (
             <Square size={16} fill="currentColor" />

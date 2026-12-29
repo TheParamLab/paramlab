@@ -680,7 +680,7 @@ export function TemplateShowcase() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="flex flex-col gap-3">
-            <p className="font-mono text-xs tracking-widest text-brand uppercase">
+            <p className="font-mono text-xs tracking-widest text-brand-soft uppercase">
               02 · Витрина готовых изделий ({TEMPLATE_SHOWCASE.length})
             </p>
             <h2 className="max-w-3xl text-2xl font-bold tracking-tight text-balance sm:text-3xl lg:text-4xl">
@@ -819,7 +819,7 @@ export function TemplateShowcase() {
                             <span
                               className={cn(
                                 "text-xs font-bold",
-                                isHovered ? "text-brand" : "text-lab-cyan",
+                                isHovered ? "text-brand-soft" : "text-lab-cyan",
                               )}
                             >
                               {param.code}
@@ -853,10 +853,10 @@ export function TemplateShowcase() {
                       className="flex h-10 w-full items-center justify-between rounded-[12px] border border-lab-border bg-lab-bg px-3.5 font-mono text-xs font-medium text-lab-text transition-all duration-240 group-hover:border-brand group-hover:bg-brand/15 group-hover:text-lab-text"
                     >
                       <span className="flex items-center gap-2">
-                        <SlidersHorizontal className="size-3.5 text-brand" />
+                        <SlidersHorizontal className="size-3.5 text-brand-soft" />
                         Открыть готовый типоразмер
                       </span>
-                      <ArrowUpRight className="size-4 text-brand" />
+                      <ArrowUpRight className="size-4 text-brand-soft" />
                     </CalculatorTrigger>
                   </div>
                 </article>

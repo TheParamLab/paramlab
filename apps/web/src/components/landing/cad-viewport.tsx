@@ -1907,7 +1907,7 @@ export function CadViewport3D() {
           </span>
           <span className="text-lab-border">|</span>
           <span>
-            Сопло: <strong className="text-brand">0.4 мм</strong>
+            Сопло: <strong className="text-brand-soft">0.4 мм</strong>
           </span>
         </div>
 
@@ -1927,18 +1927,18 @@ export function CadViewport3D() {
             className={cn(
               "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 font-mono text-xs font-medium transition-all duration-240 outline-none focus-visible:ring-2 focus-visible:ring-brand",
               isPrinting
-                ? "border-brand bg-brand/15 text-brand"
+                ? "border-brand bg-brand/15 text-brand-soft"
                 : "border-brand/60 bg-brand/10 text-lab-text hover:border-brand hover:bg-brand/20",
             )}
           >
             {isPrinting ? (
               <>
-                <Pause className="size-3.5 text-brand" />
+                <Pause className="size-3.5 text-brand-soft" />
                 Остановить печать
               </>
             ) : (
               <>
-                <Play className="size-3.5 text-brand" />
+                <Play className="size-3.5 text-brand-soft" />
                 Послойная печать
               </>
             )}

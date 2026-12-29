@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <CalculatorProvider>
-      <div className="min-h-screen bg-lab-bg text-lab-text selection:bg-brand selection:text-brand-foreground">
+      <div className="min-h-screen bg-lab-bg text-lab-text selection:bg-brand-action selection:text-brand-action-foreground">
         <script
           type="application/ld+json"
           // biome-ignore lint/security/noDangerouslySetInnerHtml: статический JSON-LD из наших же данных, `<` экранирован
