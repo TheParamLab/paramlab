@@ -1,5 +1,6 @@
 "use client";
 
+import { DELIVERY_MIN_RUB } from "@paramlab/validators";
 import {
   ArrowRight,
   CheckCircle2,
@@ -27,7 +28,7 @@ import { normalizePlantTagLabel } from "~/lib/plant-tag-label";
 const OZON_DELIVERY = {
   name: "Ozon Посылка (ПВЗ)",
   tag: "18 000+ пунктов по РФ",
-  price: 199,
+  price: DELIVERY_MIN_RUB,
   eta: "2–3 дня",
   pvzSample: "Выдача по штрихкоду в приложении Ozon",
 } as const;
@@ -110,13 +111,8 @@ export function OrderSpecModal() {
   const massGrams = estimateMass(partType, dimensions, material.density);
   const price = calcPrice({
     massGrams,
-    rate: material.rate,
+    materialId: material.id,
     quantity,
-    extras: 0,
-    maxDimensionMm:
-      partType === "adapter"
-        ? Math.max(dimensions.d1, dimensions.d2, dimensions.h)
-        : Math.max(dimensions.d1, dimensions.h),
   });
 
   const effectiveD2 = isConcentricBorePart(partType)
@@ -270,7 +266,7 @@ export function OrderSpecModal() {
                   </span>
                   <div className="mt-1 flex w-full items-center justify-between border-t border-lab-border/80 pt-2 font-mono text-xs tabular-nums">
                     <span className="text-lab-text">
-                      +{OZON_DELIVERY.price} ₽
+                      от {OZON_DELIVERY.price} ₽
                     </span>
                     <span className="text-lab-ready">{OZON_DELIVERY.eta}</span>
                   </div>
@@ -297,11 +293,11 @@ export function OrderSpecModal() {
               <div className="flex flex-col gap-3 border-t border-lab-border pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-mono text-xs text-lab-muted tabular-nums">
-                    Печать {numberFmt.format(price.total)} ₽ + доставка{" "}
+                    Печать {numberFmt.format(price.total)} ₽ + доставка от{" "}
                     {OZON_DELIVERY.price} ₽
                   </p>
                   <p className="font-mono text-2xl font-bold text-lab-text tabular-nums">
-                    {numberFmt.format(price.total + OZON_DELIVERY.price)} ₽
+                    от {numberFmt.format(price.total + OZON_DELIVERY.price)} ₽
                   </p>
                 </div>
 

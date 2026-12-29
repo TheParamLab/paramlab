@@ -2,58 +2,51 @@ import { describe, expect, test } from "bun:test";
 import {
   calcPrice,
   estimateMass,
-  MIN_ORDER,
   parseBinaryStl,
 } from "~/components/landing/pricing";
 
 describe("calcPrice", () => {
-  test("adds the machine start to mass × rate", () => {
+  test("uses the catalog setup and material rate", () => {
     const price = calcPrice({
       massGrams: 85,
-      rate: 18,
+      materialId: "petg",
       quantity: 1,
-      extras: 0,
     });
-    expect(price.total).toBe(1930);
+    // 300 ₽ запуск каталога + 85 г × 16 ₽/г.
+    expect(price.total).toBe(1660);
     expect(price.series).toBe(false);
   });
 
-  test("never goes below the minimum order", () => {
+  test("never goes below the catalog minimum order", () => {
     const price = calcPrice({
       massGrams: 10,
-      rate: 18,
+      materialId: "petg",
       quantity: 1,
-      extras: 0,
     });
-    expect(price.total).toBe(MIN_ORDER);
+    expect(price.total).toBe(890);
+    expect(price.entryPrice).toBe(true);
   });
 
-  test("applies the series discount from 10 pieces", () => {
-    const nine = calcPrice({
-      massGrams: 100,
-      rate: 20,
-      quantity: 9,
-      extras: 0,
-    });
-    const ten = calcPrice({
-      massGrams: 100,
-      rate: 20,
-      quantity: 10,
-      extras: 0,
-    });
-    expect(nine.total).toBe(400 + 100 * 9 * 20);
+  test("applies the progressive series discount without a retroactive drop", () => {
+    const input = { massGrams: 100, materialId: "petg" } as const;
+    const nine = calcPrice({ ...input, quantity: 9 });
+    const ten = calcPrice({ ...input, quantity: 10 });
+    expect(nine.total).toBe(13420);
     expect(ten.series).toBe(true);
-    expect(ten.total).toBe(400 + 100 * 10 * 20 * 0.8);
+    expect(ten.total).toBe(14780);
+    expect(ten.total).toBeGreaterThan(nine.total);
+    expect(ten.perPiece).toBeLessThan(nine.perPiece);
   });
 
-  test("adds extras on top", () => {
+  test("adds color changes above the minimum order", () => {
     const price = calcPrice({
-      massGrams: 100,
-      rate: 20,
+      massGrams: 10,
+      materialId: "petg",
       quantity: 1,
-      extras: 850,
+      colorChangeCount: 1,
     });
-    expect(price.total).toBe(400 + 2000 + 850);
+    expect(price.baseTotal).toBe(890);
+    expect(price.total).toBe(989);
   });
 });
 

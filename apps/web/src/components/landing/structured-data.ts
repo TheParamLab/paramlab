@@ -1,6 +1,6 @@
+import { MIN_ORDER_RUB } from "@paramlab/validators";
 import { LEGAL_ENTITY } from "~/lib/legal";
 import { FAQ, SITE_URL } from "./data";
-import { MIN_ORDER } from "./pricing";
 
 const organizationId = `${SITE_URL}/#organization`;
 const inStock = "https://schema.org/InStock";
@@ -19,17 +19,17 @@ export const structuredData = {
       description:
         "3D-печать готовых моделей STL/STEP/3MF и проверенных изделий ParamLab с доставкой по России.",
       areaServed: "RU",
-      priceRange: "от 1 400 ₽",
+      priceRange: "от 890 ₽",
     },
     {
       "@type": "Product",
       name: "3D-печать готовых STL-моделей и изделий ParamLab",
       description:
-        "Печать инженерными пластиками PETG, ASA/ABS, PA6-CF, PC и TPU по готовому файлу STL/STEP/3MF или изделию из витрины. Без моделирования по фото и описаниям. Доставка в ПВЗ по России.",
+        "Печать инженерными пластиками PETG, ABS/ASA, PA12/PA и PETG-CF по готовому файлу STL/STEP/3MF или изделию из витрины. TPU, PC и PA-CF — по запросу. Без моделирования по фото и описаниям. Доставка в ПВЗ по России.",
       brand: { "@id": organizationId },
       offers: {
         "@type": "AggregateOffer",
-        lowPrice: MIN_ORDER,
+        lowPrice: MIN_ORDER_RUB.catalog,
         priceCurrency: "RUB",
         availability: inStock,
         seller: { "@id": organizationId },

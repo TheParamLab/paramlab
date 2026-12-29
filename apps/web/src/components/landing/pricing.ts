@@ -1,57 +1,32 @@
-import {
-  SMALL_PART_MAX_DIMENSION_MM,
-  SMALL_PART_MAX_MASS_GRAMS,
-  SMALL_PART_PRICE,
-} from "@paramlab/validators";
+import { calcPartPrice, type InstantMaterialId } from "@paramlab/validators";
 
 import type { Dimensions, PartTypeId } from "~/components/landing/data";
 
-export const MIN_ORDER = 1400;
-const MACHINE_START = 400;
-export const SERIES_QUANTITY = 10;
-const SERIES_FACTOR = 0.8;
-/** Средняя производительность печати, г/ч — для оценки срока. */
+/** Average print productivity, g/h — used only for the lead-time estimate. */
 const GRAMS_PER_HOUR = 20;
 
-interface PriceInput {
-  /** Масса одной детали, г. */
+/** Price of a ParamLab catalog item with the progressive series discount. */
+export function calcPrice(input: {
+  /** Mass of one piece, g. */
   massGrams: number;
-  /** Тариф пластика, ₽/г. */
-  rate: number;
+  materialId: InstantMaterialId;
   quantity: number;
-  /** Сумма доп. опций, ₽. */
-  extras: number;
-  /** Наибольший габарит детали, мм — для тарифа мелких деталей. */
-  maxDimensionMm?: number;
-}
-
-export function calcPrice({
-  massGrams,
-  rate,
-  quantity,
-  extras,
-  maxDimensionMm,
-}: PriceInput) {
-  const series = quantity >= SERIES_QUANTITY;
-  const totalMass = massGrams * quantity;
-  const raw =
-    MACHINE_START + totalMass * rate * (series ? SERIES_FACTOR : 1) + extras;
-  const smallPart =
-    quantity === 1 &&
-    massGrams <= SMALL_PART_MAX_MASS_GRAMS &&
-    maxDimensionMm != null &&
-    maxDimensionMm <= SMALL_PART_MAX_DIMENSION_MM;
-  const total = smallPart
-    ? SMALL_PART_PRICE
-    : Math.max(MIN_ORDER, Math.round(raw / 10) * 10);
+  colorChangeCount?: number;
+}) {
+  const price = calcPartPrice({
+    massGrams: input.massGrams,
+    materialId: input.materialId,
+    quantity: input.quantity,
+    channel: "catalog",
+    colorChangeCount: input.colorChangeCount,
+  });
 
   return {
-    total,
-    series,
-    smallPart,
-    totalMass,
-    perPiece: Math.round(total / quantity),
-    printHours: Math.max(0.5, Math.round((totalMass / GRAMS_PER_HOUR) * 2) / 2),
+    ...price,
+    printHours: Math.max(
+      0.5,
+      Math.round((price.totalMass / GRAMS_PER_HOUR) * 2) / 2,
+    ),
   };
 }
 

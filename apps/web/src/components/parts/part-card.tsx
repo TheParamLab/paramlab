@@ -24,10 +24,10 @@ import {
 import {
   calcPartPrice,
   getMaterial,
-  type MaterialId,
+  type InstantMaterialId,
   ORDER_QUANTITY,
   partMassFor,
-  SERIES_QUANTITY,
+  toInstantMaterialId,
 } from "@paramlab/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileBox, Minus, Plus, Repeat, Trash2 } from "lucide-react";
@@ -46,10 +46,12 @@ const clampQuantity = (value: number) =>
 
 export function PartCard({ part }: { part: Part }) {
   const queryClient = useQueryClient();
-  const [materialId, setMaterialId] = useState<MaterialId>(
-    part.lastOrder?.materialId ?? part.materialId,
+  const [materialId, setMaterialId] = useState<InstantMaterialId>(() =>
+    toInstantMaterialId(part.lastOrder?.materialId ?? part.materialId),
   );
-  const [quantity, setQuantity] = useState(part.lastOrder?.quantity ?? 1);
+  const [quantity, setQuantity] = useState(() =>
+    clampQuantity(part.lastOrder?.quantity ?? 1),
+  );
   const [viewerOpen, setViewerOpen] = useState(false);
   const checkoutHref = paths.checkout.byId(part.id, { materialId, quantity });
 
@@ -59,10 +61,7 @@ export function PartCard({ part }: { part: Part }) {
     massGrams,
     materialId,
     quantity,
-    size:
-      part.sizeX != null && part.sizeY != null && part.sizeZ != null
-        ? [part.sizeX, part.sizeY, part.sizeZ]
-        : null,
+    channel: part.source === "generator" ? "catalog" : "custom",
   });
 
   const deletePart = useMutation({
@@ -163,8 +162,8 @@ export function PartCard({ part }: { part: Part }) {
             render={
               <Link
                 href={paths.checkout.byId(part.id, {
-                  materialId: last.materialId,
-                  quantity: last.quantity,
+                  materialId: toInstantMaterialId(last.materialId),
+                  quantity: clampQuantity(last.quantity),
                 })}
               />
             }
@@ -228,8 +227,8 @@ export function PartCard({ part }: { part: Part }) {
               </p>
               <p className="text-xs text-muted-foreground">
                 {price.series
-                  ? "Скидка за серию −20%"
-                  : `от ${SERIES_QUANTITY} шт. — скидка 20%`}
+                  ? `Серия · ≈ ${formatRub(price.perPiece)}/шт.`
+                  : "Скидка на следующие детали от 2 шт."}
               </p>
             </div>
             <Button render={<Link href={checkoutHref} />}>Заказать</Button>

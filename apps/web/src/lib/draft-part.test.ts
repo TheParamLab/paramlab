@@ -22,7 +22,7 @@ describe("draft-part", () => {
     ).toBe("D64 × d16 × H28");
   });
 
-  test("builds a complete draft part with PETG-CF defaults and computed price", () => {
+  test("builds a complete draft part with PETG-CF and computed price", () => {
     const draft = buildDraftPart({
       partType: "bushing",
       materialId: "petgcf",
@@ -69,7 +69,7 @@ describe("draft-part", () => {
     const parsedFromQuery = readDraftPartFromSearchParams(queryParams);
     expect(parsedFromQuery).not.toBeNull();
     expect(parsedFromQuery?.partType).toBe("din-box");
-    expect(parsedFromQuery?.materialCode).toBe("PA12 Nylon");
+    expect(parsedFromQuery?.materialCode).toBe("PA12 / PA");
     expect(parsedFromQuery?.dimensionFormula).toBe("L110 × W74 × H42");
     expect(parsedFromQuery?.quantity).toBe(4);
   });

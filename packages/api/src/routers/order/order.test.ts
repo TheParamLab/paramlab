@@ -167,7 +167,7 @@ describe("part", () => {
         fileName: "a.step",
         fileSize: 10,
         massGrams: 10,
-        materialId: "asa",
+        materialId: "abs",
       },
       { context: api.context(thief) },
     );
@@ -345,18 +345,21 @@ describe("order", () => {
       baseColor: "black" as const,
       layerChanges: [{ layer: 10, color: "orange" as const }],
     };
-    const order = await call(
-      orderRouter.create,
-      checkout({
-        partId: part.id,
-        materialId: "petg",
-        quantity: 10,
-        colorConfig,
-      }),
-      { context: api.context(session) },
-    );
-    // 400 + 50 г × 10 шт. × 18 ₽ × 0,8 (серия) = 7 600 ₽
-    expect(order.totalRub).toBe(7600);
+    const input = checkout({
+      partId: part.id,
+      materialId: "petg",
+      quantity: 10,
+      colorConfig,
+    });
+    const quote = await call(orderRouter.quote, input, {
+      context: api.context(session),
+    });
+    const order = await call(orderRouter.create, input, {
+      context: api.context(session),
+    });
+    // 500 + 50 г × 16 ₽ × 9,05 прогрессивной серии + 99 ₽ смена цвета.
+    expect(order.totalRub).toBe(7839);
+    expect(quote.printRub).toBe(order.totalRub);
     expect(order.status).toBe("pending_payment");
     expect(order.number).toBeGreaterThanOrEqual(1001);
 
@@ -369,7 +372,7 @@ describe("order", () => {
     expect(found.items[0]).toMatchObject({
       partName: "Втулка",
       quantity: 10,
-      priceRub: 7600,
+      priceRub: 7839,
       colorConfig,
     });
     expect(found.events.map((e) => e.status)).toEqual(["pending_payment"]);
@@ -389,20 +392,20 @@ describe("order", () => {
     const flat = await createPart(session, "flat.step", [40, 40, 1]);
     await api.db.update(Part).set({ sizeZ: 0 }).where(eq(Part.id, flat.id));
 
+    const invalidInput = checkout({
+      partId: flat.id,
+      materialId: "petg",
+      quantity: 1,
+      colorConfig: {
+        baseColor: "black" as const,
+        layerChanges: [{ layer: 2, color: "orange" as const }],
+      },
+    });
     await expect(
-      call(
-        orderRouter.create,
-        checkout({
-          partId: flat.id,
-          materialId: "petg",
-          quantity: 1,
-          colorConfig: {
-            baseColor: "black" as const,
-            layerChanges: [{ layer: 2, color: "orange" as const }],
-          },
-        }),
-        { context: api.context(session) },
-      ),
+      call(orderRouter.quote, invalidInput, { context: api.context(session) }),
+    ).rejects.toMatchObject({ code: "INVALID_COLOR_CONFIG" });
+    await expect(
+      call(orderRouter.create, invalidInput, { context: api.context(session) }),
     ).rejects.toMatchObject({ code: "INVALID_COLOR_CONFIG" });
 
     const unknownHeight = await createPart(session, "unknown.step");
@@ -528,12 +531,16 @@ describe("order", () => {
   it("applies the minimum order price", async () => {
     const session = await createSession(api.db);
     const part = await createPart(session);
+    await api.db
+      .update(Part)
+      .set({ massGrams: 10 })
+      .where(eq(Part.id, part.id));
     const order = await call(
       orderRouter.create,
       checkout({ partId: part.id, materialId: "petg", quantity: 1 }),
       { context: api.context(session) },
     );
-    expect(order.totalRub).toBe(1400);
+    expect(order.totalRub).toBe(990);
   });
 
   it("rejects a pickup point that cannot fit the parcel", async () => {
@@ -620,7 +627,7 @@ describe("order", () => {
     const part = await createPart(session, "large.step", [350, 220, 160]);
     const order = await call(
       orderRouter.create,
-      checkout({ partId: part.id, materialId: "tpu", quantity: 2 }),
+      checkout({ partId: part.id, materialId: "petgcf", quantity: 2 }),
       { context: api.context(session) },
     );
     await call(
@@ -740,7 +747,7 @@ describe("admin.orders.setStatus", () => {
     const part = await createPart(session);
     const order = await call(
       orderRouter.create,
-      checkout({ partId: part.id, materialId: "pa6cf", quantity: 1 }),
+      checkout({ partId: part.id, materialId: "petgcf", quantity: 1 }),
       { context: api.context(session) },
     );
 
@@ -813,7 +820,7 @@ describe("review fixes", () => {
       { context: api.context(session) },
     );
     api.upload(upload.file.key, 10);
-    // 100 см³: 64 г в PETG, 54 г в ASA.
+    // 100 см³: 64 г в PETG, 53 г в ABS/ASA.
     const part = await call(
       partRouter.create,
       {
@@ -831,17 +838,17 @@ describe("review fixes", () => {
 
     const order = await call(
       orderRouter.create,
-      checkout({ partId: part.id, materialId: "asa", quantity: 2 }),
+      checkout({ partId: part.id, materialId: "abs", quantity: 2 }),
       { context: api.context(session) },
     );
-    // 400 + 54 г × 2 шт. × 24 ₽ = 2 992 → 2 990 ₽
-    expect(order.totalRub).toBe(2990);
+    // 550 + 53 г × 21 ₽ × 1,9 прогрессивной серии = 2 664,7 → 2 660 ₽.
+    expect(order.totalRub).toBe(2660);
     const found = await call(
       orderRouter.byId,
       { id: order.id },
       { context: api.context(session) },
     );
-    expect(found.items[0]?.massGrams).toBe(54);
+    expect(found.items[0]?.massGrams).toBe(53);
   });
 
   it("keeps a manually corrected mass for every material", async () => {

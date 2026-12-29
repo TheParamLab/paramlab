@@ -2,6 +2,7 @@
 
 import { Button, cn, Input, Label } from "@paramlab/ui";
 import {
+  COLOR_CHANGE_PRICE_RUB,
   FILAMENT_COLORS,
   type FilamentColorId,
   getFilamentColor,
@@ -106,6 +107,7 @@ export function PrintColorEditor({
             <p className="text-sm font-medium">Смена цвета по слоям</p>
             <p className="text-xs text-muted-foreground">
               Новый цвет начинается с указанного слоя и идёт до следующей смены.
+              Каждый переход: +{COLOR_CHANGE_PRICE_RUB} ₽.
             </p>
           </div>
           <Button

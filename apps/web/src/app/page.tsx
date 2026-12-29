@@ -59,7 +59,7 @@ export default function HomePage() {
             </div>
           </section>
         </main>
-        <footer className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-12 sm:px-8 md:flex-row md:flex-wrap md:items-center md:justify-between lg:px-12">
+        <footer className="mx-auto flex max-w-360 flex-col gap-6 px-5 py-12 sm:px-8 md:flex-row md:flex-wrap md:items-center md:justify-between lg:px-12">
           <div className="flex flex-col gap-2">
             <Logo />
             <p className="text-sm text-lab-muted">

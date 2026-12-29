@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@paramlab/ui";
+import { MIN_ORDER_RUB } from "@paramlab/validators";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
@@ -30,14 +31,8 @@ function showcasePriceRub(item: ParametricTemplateCard) {
   );
   return calcPrice({
     massGrams,
-    rate: material.rate,
+    materialId: material.id,
     quantity: 1,
-    extras: 0,
-    maxDimensionMm: Math.max(
-      item.presetDimensions.d1,
-      item.presetDimensions.d2,
-      item.presetDimensions.h,
-    ),
   }).total;
 }
 
@@ -87,12 +82,12 @@ export function TemplateShowcase() {
       id="templates"
       className="scroll-mt-16 border-b border-lab-border bg-lab-surface py-16 text-lab-text lg:py-28"
     >
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-360 px-5 sm:px-8 lg:px-12">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <h2 className="section-title">Готовые изделия</h2>
           <p className="max-w-md text-lab-muted">
-            Выберите модель, чтобы изменить размеры и материал. На карточках —
-            визуализации деталей.
+            Выберите модель, чтобы изменить размеры и материал. Печать
+            проверенных изделий — от {MIN_ORDER_RUB.catalog} ₽.
           </p>
         </div>
         <div className="mt-8 flex flex-col justify-between gap-4 xl:flex-row xl:items-center">

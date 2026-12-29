@@ -8,9 +8,7 @@ export function Showcase({ home = false }: { home?: boolean }) {
   return (
     <section
       className={
-        home
-          ? "mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:px-12 lg:py-28"
-          : ""
+        home ? "mx-auto max-w-360 px-5 py-16 sm:px-8 lg:px-12 lg:py-28" : ""
       }
     >
       {home && (

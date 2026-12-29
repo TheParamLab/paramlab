@@ -1,9 +1,9 @@
 import { ORPCError } from "@orpc/server";
 import { Skeleton } from "@paramlab/ui";
 import {
-  MATERIAL_IDS,
-  type MaterialId,
+  type InstantMaterialId,
   ORDER_QUANTITY,
+  toInstantMaterialId,
 } from "@paramlab/validators";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -64,8 +64,8 @@ async function CheckoutData({
   });
 
   const materialParam = first(query.material);
-  const initialMaterialId = MATERIAL_IDS.includes(materialParam as MaterialId)
-    ? (materialParam as MaterialId)
+  const initialMaterialId: InstantMaterialId | undefined = materialParam
+    ? toInstantMaterialId(materialParam)
     : undefined;
   const quantityParam = Number(first(query.quantity));
   const initialQuantity =

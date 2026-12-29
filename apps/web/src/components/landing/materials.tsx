@@ -12,11 +12,16 @@ const samples: Record<MaterialId, string> = {
 export function Materials() {
   return (
     <section id="materials" className="scroll-mt-16 bg-lab-surface">
-      <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:px-12 lg:py-28">
+      <div className="mx-auto max-w-360 px-5 py-16 sm:px-8 lg:px-12 lg:py-28">
         <h2 className="section-title">Материалы для печати</h2>
         <p className="mt-4 text-lab-muted">
           Сравните прочность и рабочую температуру. Цвет на визуализации показан
           для примера.
+        </p>
+        <p className="mt-3 max-w-2xl text-sm text-lab-muted">
+          TPU 95A, PC и PA-CF печатаем по запросу после проверки
+          производственного окна — в мгновенном расчете доступны четыре
+          материала ниже.
         </p>
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {MATERIALS.map((material) => (
@@ -37,7 +42,8 @@ export function Materials() {
                 {material.description}
               </p>
               <p className="mt-auto border-t py-4 font-mono text-sm">
-                {material.strengthMpa} МПа · {material.temp}
+                {material.rate} ₽/г · {material.strengthMpa} МПа ·{" "}
+                {material.temp}
               </p>
               <CalculatorTrigger
                 materialCode={material.code}

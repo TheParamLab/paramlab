@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@paramlab/ui";
+import { ORDER_QUANTITY } from "@paramlab/validators";
 import {
   AlertTriangle,
   ArrowRight,
@@ -35,7 +36,6 @@ import {
   clampBore,
   estimateMass,
   isConcentricBorePart,
-  SERIES_QUANTITY,
 } from "~/components/landing/pricing";
 
 const DIMENSION_KEYS: readonly DimensionKey[] = ["d1", "d2", "h"];
@@ -65,6 +65,13 @@ function formatPrintTime(hours: number): string {
   if (h === 0) return `${m} мин`;
   if (m === 0) return `${h} ч`;
   return `${h} ч ${m} мин`;
+}
+
+function seriesBadge(quantity: number) {
+  if (quantity >= 50) return "до −20% серия";
+  if (quantity >= 10) return "до −15% серия";
+  if (quantity > 1) return "−10% серия";
+  return null;
 }
 
 export function Hero() {
@@ -117,13 +124,8 @@ export function Hero() {
   const massGrams = estimateMass(partType, dimensions, material.density);
   const price = calcPrice({
     massGrams,
-    rate: material.rate,
+    materialId: material.id,
     quantity,
-    extras: 0,
-    maxDimensionMm:
-      partType === "adapter"
-        ? Math.max(dimensions.d1, dimensions.d2, dimensions.h)
-        : Math.max(dimensions.d1, dimensions.h),
   });
 
   // Инженерная валидация параметров (контроль толщины стенки и посадки)
@@ -174,7 +176,7 @@ export function Hero() {
         id="calculator"
         tabIndex={-1}
         aria-label="Параметрический 3D-конфигуратор"
-        className="mx-auto max-w-[1440px] scroll-mt-16 px-5 py-16 sm:px-8 lg:px-12 lg:py-28"
+        className="mx-auto max-w-360 scroll-mt-16 px-5 py-16 sm:px-8 lg:px-12 lg:py-28"
       >
         <h2 className="section-title">Настройте деталь</h2>
         <p className="mt-4 mb-10 max-w-xl text-lg text-lab-muted">
@@ -343,7 +345,7 @@ export function Hero() {
                 </div>
               </div>
 
-              {/* 2. Выбор материала: PETG, ABS, PA12 Nylon, PETG-CF */}
+              {/* 2. Выбор материала: PETG, ABS/ASA, PA12/PA, PETG-CF */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] font-medium tracking-wider text-lab-muted uppercase">
@@ -634,7 +636,12 @@ export function Hero() {
                       />
                       {price.series && (
                         <span className="rounded border border-lab-ready/40 bg-lab-ready/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-lab-ready">
-                          −20% серия
+                          {seriesBadge(quantity)}
+                        </span>
+                      )}
+                      {quantity > 1 && (
+                        <span className="font-mono text-xs text-lab-muted tabular-nums">
+                          ≈ {numberFmt.format(price.perPiece)} ₽/шт.
                         </span>
                       )}
                     </div>
@@ -643,7 +650,7 @@ export function Hero() {
                   {/* Счетчик тиража */}
                   <div className="flex flex-col items-end gap-1">
                     <span className="font-mono text-[10px] text-lab-muted uppercase">
-                      Партия (от {SERIES_QUANTITY} шт. −20%)
+                      Партия (скидка от 2 шт.)
                     </span>
                     <div className="flex h-9 items-center rounded-lg border border-lab-border bg-lab-surface">
                       <button
@@ -661,8 +668,13 @@ export function Hero() {
                       <button
                         type="button"
                         aria-label="Увеличить количество"
-                        onClick={() => setQuantity(Math.min(200, quantity + 1))}
-                        className="flex size-9 items-center justify-center text-lab-muted transition-colors hover:text-lab-text"
+                        disabled={quantity >= ORDER_QUANTITY.max}
+                        onClick={() =>
+                          setQuantity(
+                            Math.min(ORDER_QUANTITY.max, quantity + 1),
+                          )
+                        }
+                        className="flex size-9 items-center justify-center text-lab-muted transition-colors hover:text-lab-text disabled:opacity-40"
                       >
                         <Plus className="size-3.5" />
                       </button>

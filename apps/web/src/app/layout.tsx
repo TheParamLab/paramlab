@@ -11,7 +11,7 @@ import "~/app/styles.css";
 const title =
   "ParamLab — 3D-печать STL и готовых изделий с доставкой по России";
 const description =
-  "Печать готовых 3D-моделей STL/STEP/3MF и проверенных изделий ParamLab без моделирования по фото или описанию. PETG, ABS, PA12 Nylon, PETG-CF. Доставка через Ozon.";
+  "Печать готовых 3D-моделей STL/STEP/3MF и проверенных изделий ParamLab без моделирования по фото или описанию. PETG, ABS/ASA, PA12/PA, PETG-CF. Доставка через Ozon.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

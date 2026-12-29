@@ -1,9 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { accountFormSchema } from "./account";
-import { calcPartPrice, estimateMassFromVolume } from "./catalog";
+import {
+  calcPartPrice,
+  estimateMassFromVolume,
+  normalizeMaterialId,
+  progressiveBillableUnits,
+  toInstantMaterialId,
+} from "./catalog";
 import { deliveryPointParcelProblem, packageDimensions } from "./delivery";
 import { loginFormSchema } from "./login";
-import { partFormatFromFileName } from "./order";
+import { createOrderSchema, partFormatFromFileName } from "./order";
 import { otpFormSchema } from "./otp";
 import { changePasswordFormSchema } from "./password";
 import { printColorConfigSchema } from "./print-colors";
@@ -149,72 +155,163 @@ describe("changePasswordFormSchema", () => {
 });
 
 describe("catalog pricing", () => {
-  test("applies the minimum order", () => {
+  test("applies the custom minimum order", () => {
     const price = calcPartPrice({
       massGrams: 10,
       materialId: "petg",
       quantity: 1,
     });
-    expect(price).toEqual({
-      total: 1400,
-      series: false,
-      totalMass: 10,
-      smallPart: false,
-    });
+    expect(price.total).toBe(990);
+    expect(price.entryPrice).toBe(true);
+    expect(price.smallPart).toBe(true);
+    expect(price.channel).toBe("custom");
   });
 
-  test("gives the series discount from 10 pieces", () => {
-    // 400 + 50 г × 10 шт. × 18 ₽ × 0,8 = 7 600 ₽
+  test("uses the lower entry price for ParamLab catalog items", () => {
     const price = calcPartPrice({
-      massGrams: 50,
-      materialId: "petg",
-      quantity: 10,
-    });
-    expect(price.total).toBe(7600);
-    expect(price.series).toBe(true);
-  });
-
-  test("prices a single small part at the entry tariff", () => {
-    // Компактная деталь 25 г и до 100 мм — 990 ₽ вместо минималки 1400 ₽.
-    const price = calcPartPrice({
-      massGrams: 25,
+      massGrams: 10,
       materialId: "petg",
       quantity: 1,
-      size: [60, 40, 30],
+      channel: "catalog",
     });
-    expect(price.total).toBe(990);
-    expect(price.smallPart).toBe(true);
+    expect(price.total).toBe(890);
+    expect(price.entryPrice).toBe(true);
   });
 
-  test("keeps the minimum order for large or batch small parts", () => {
-    // Крупная полая деталь может весить мало, но занимает стол принтера.
-    expect(
+  test("does not create a price cliff after the minimum tariff", () => {
+    const at30 = calcPartPrice({
+      massGrams: 30,
+      materialId: "petg",
+      quantity: 1,
+    });
+    const at31 = calcPartPrice({
+      massGrams: 31,
+      materialId: "petg",
+      quantity: 1,
+    });
+    expect(at30.total).toBe(990);
+    expect(at31.total).toBe(1000);
+    expect(at31.total - at30.total).toBeLessThanOrEqual(16);
+  });
+
+  test("applies the progressive series discount only to subsequent pieces", () => {
+    const priceFor = (quantity: number) =>
       calcPartPrice({
-        massGrams: 25,
+        massGrams: 100,
         materialId: "petg",
-        quantity: 1,
-        size: [200, 40, 30],
-      }).smallPart,
-    ).toBe(false);
-    expect(
-      calcPartPrice({
-        massGrams: 25,
-        materialId: "petg",
-        quantity: 2,
-        size: [60, 40, 30],
-      }).smallPart,
-    ).toBe(false);
-    // Без габаритов тариф консервативно не применяется.
-    expect(
-      calcPartPrice({ massGrams: 25, materialId: "petg", quantity: 1 })
-        .smallPart,
-    ).toBe(false);
+        quantity,
+      }).total;
+
+    // 500 + 100 г × 16 ₽ × прогрессивные единицы.
+    expect(priceFor(1)).toBe(2100);
+    expect(priceFor(2)).toBe(3540);
+    expect(priceFor(5)).toBe(7860);
+    expect(priceFor(9)).toBe(13620);
+    expect(priceFor(10)).toBe(14980);
+    expect(priceFor(10)).toBeGreaterThan(priceFor(9));
+  });
+
+  test("keeps total price increasing and unit price decreasing", () => {
+    for (const channel of ["custom", "catalog"] as const) {
+      for (const massGrams of [1, 10, 40, 100]) {
+        let previousTotal = 0;
+        let previousPerPiece = Number.POSITIVE_INFINITY;
+        for (let quantity = 1; quantity <= 60; quantity++) {
+          const price = calcPartPrice({
+            massGrams,
+            materialId: "abs",
+            quantity,
+            channel,
+          });
+          expect(price.total).toBeGreaterThan(previousTotal);
+          expect(price.perPiece).toBeLessThanOrEqual(previousPerPiece);
+          previousTotal = price.total;
+          previousPerPiece = price.perPiece;
+        }
+      }
+    }
+  });
+
+  test("does not make additional tiny pieces free inside the minimum order", () => {
+    const one = calcPartPrice({
+      massGrams: 10,
+      materialId: "petg",
+      quantity: 1,
+    });
+    const two = calcPartPrice({
+      massGrams: 10,
+      materialId: "petg",
+      quantity: 2,
+    });
+    expect(one.total).toBe(990);
+    expect(two.total).toBe(1080);
+    expect(two.total).toBeGreaterThan(one.total);
+    expect(two.perPiece).toBeLessThan(one.perPiece);
+  });
+
+  test("computes progressive billable units exactly", () => {
+    expect(progressiveBillableUnits(1)).toBe(1);
+    expect(progressiveBillableUnits(2)).toBe(1.9);
+    expect(progressiveBillableUnits(9)).toBe(8.2);
+    expect(progressiveBillableUnits(10)).toBe(9.05);
+    expect(progressiveBillableUnits(50)).toBe(43);
+  });
+
+  test("adds color changes above the minimum order", () => {
+    const price = calcPartPrice({
+      massGrams: 10,
+      materialId: "petg",
+      quantity: 1,
+      colorChangeCount: 2,
+    });
+    expect(price.baseTotal).toBe(990);
+    expect(price.optionsRub).toBe(198);
+    expect(price.total).toBe(1188);
+  });
+
+  test("normalizes legacy material ids and keeps request-only materials out of instant checkout", () => {
+    expect(normalizeMaterialId("asa")).toBe("abs");
+    expect(normalizeMaterialId("ABS / ASA")).toBe("abs");
+    expect(normalizeMaterialId("PA")).toBe("pa12");
+    expect(toInstantMaterialId("asa")).toBe("abs");
+    expect(toInstantMaterialId("tpu")).toBe("petg");
   });
 
   test("estimates mass from volume and clamps it", () => {
     // 100 см³ × 1,27 г/см³ × 0,5 заполнения
     expect(estimateMassFromVolume(100, "petg")).toBe(64);
     expect(estimateMassFromVolume(0, "petg")).toBe(1);
+  });
+});
+
+describe("order input limits", () => {
+  const validOrder = {
+    partId: crypto.randomUUID(),
+    materialId: "petg",
+    quantity: 1,
+    recipientName: "Иванов Иван",
+    recipientPhone: "+79991234567",
+    deliveryPointId: "point-1",
+    colorConfig: null,
+  };
+
+  test("caps online orders at 30 pieces", () => {
+    expect(
+      createOrderSchema.safeParse({ ...validOrder, quantity: 30 }).success,
+    ).toBe(true);
+    expect(
+      createOrderSchema.safeParse({ ...validOrder, quantity: 31 }).success,
+    ).toBe(false);
+  });
+
+  test("keeps request-only materials out of instant checkout", () => {
+    expect(
+      createOrderSchema.safeParse({ ...validOrder, materialId: "tpu" }).success,
+    ).toBe(false);
+    expect(
+      createOrderSchema.safeParse({ ...validOrder, materialId: "petgcf" })
+        .success,
+    ).toBe(true);
   });
 });
 

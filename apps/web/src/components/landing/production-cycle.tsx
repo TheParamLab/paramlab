@@ -22,7 +22,7 @@ export function ProductionCycle() {
       id="workflow"
       className="scroll-mt-16 border-b border-lab-border bg-lab-bg py-16 text-lab-text lg:py-28"
     >
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-360 px-5 sm:px-8 lg:px-12">
         <div className="grid items-center gap-6 md:grid-cols-2">
           <div>
             <h2 className="section-title">От модели до выдачи</h2>

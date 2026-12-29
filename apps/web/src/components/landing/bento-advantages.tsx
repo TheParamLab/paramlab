@@ -1,6 +1,8 @@
 "use client";
 
+import { DELIVERY_MIN_RUB } from "@paramlab/validators";
 import { CheckCircle2, ShieldCheck, Truck } from "lucide-react";
+
 import { MATERIALS } from "~/components/landing/data";
 import { LayerReveal } from "~/components/landing/layer-reveal";
 
@@ -198,7 +200,7 @@ function LogisticsVisual() {
     <div className="flex flex-col gap-3 rounded-xl border border-lab-border bg-lab-bg p-4">
       <div className="flex items-center justify-between font-mono text-[11px]">
         <span className="text-lab-muted">DISPATCH HUB · RU</span>
-        <span className="text-lab-ready">ОТГРУЗКА ЗА 24–48 Ч</span>
+        <span className="text-lab-ready">СРОК — В КАРТОЧКЕ ЗАКАЗА</span>
       </div>
 
       <div className="grid grid-cols-1 gap-2.5 font-mono text-xs tabular-nums">
@@ -211,7 +213,9 @@ function LogisticsVisual() {
             <span className="text-[11px] text-lab-muted">
               18 000+ точек · 2–3 дня
             </span>
-            <span className="font-semibold text-lab-text">от 199 ₽</span>
+            <span className="font-semibold text-lab-text">
+              от {DELIVERY_MIN_RUB} ₽
+            </span>
           </div>
         </div>
       </div>
@@ -225,7 +229,7 @@ export function BentoAdvantages() {
       id="advantages"
       className="scroll-mt-16 border-b border-lab-border bg-lab-bg py-16 text-lab-text lg:py-28"
     >
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-360 px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col gap-3">
           <h2 className="section-title">Контроль качества</h2>
           <p className="max-w-2xl text-lg text-lab-muted">
