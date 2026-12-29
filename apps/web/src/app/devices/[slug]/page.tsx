@@ -63,12 +63,12 @@ export default async function DevicePage(props: Props) {
               Визуализация устройства. Внешний вид и функции могут измениться.{" "}
               {device.slug === "smart-funnel" && (
                 <div className="mt-3 flex flex-wrap gap-4 font-semibold text-lab-cyan">
-                  <a href="#model">3D-модель и разборка</a>
+                  <a href="#model">▶ Заливка и разборка в 3D</a>
                   <a
                     className="flex w-fit items-center gap-2 font-semibold text-lab-cyan hover:underline"
                     href="#pour"
                   >
-                    ▶ Попробовать заливку
+                    Тренажёр заливки
                   </a>
                   <a href="#fit">Подбор адаптера</a>
                   <a href="#journal">Дневник</a>

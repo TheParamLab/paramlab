@@ -8,7 +8,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import {FunnelControl} from "./funnel-control";
+import { FunnelControl } from "./funnel-control";
 import { cartridges, steps } from "./funnel-parts";
 import type { createViewer } from "./funnel-scene";
 
@@ -22,8 +22,8 @@ export function FunnelViewer() {
   const [load, setLoad] = useState("wait");
   const [step, setStep] = useState(0);
   const [index, setIndex] = useState(0);
-  const [running,setRunning]=useState(false);
- const [busy, setBusy] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const el = canvas.current;
@@ -98,7 +98,7 @@ export function FunnelViewer() {
             aria-label="Модель DF24F. Вращайте мышью или пальцем, масштабируйте колёсиком или двумя пальцами."
             className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing"
           />
-          <span className="pointer-events-none absolute top-4 left-5 flex items-center gap-2 font-mono text-xs text-white/80">
+          <span className="pointer-events-none absolute top-4 right-5 flex items-center gap-2 font-mono text-xs text-white/80">
             <Box size={16} />
             360° · {selected?.id}
           </span>
@@ -173,96 +173,157 @@ export function FunnelViewer() {
           )}
         </div>
         <div className="flex flex-col gap-4 p-4 sm:p-6">
- {step===0&&!busy&&load==="ready"&&<FunnelControl viewer={viewer} canvas={canvas} setRunning={setRunning}/>}
- <div className="flex flex-col gap-3 border-t border-white/15 pt-3">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-xs tracking-widest text-cyan-300">
-              ЭТАП {step + 1} / {steps.length}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className={tools}
-                aria-label="Предыдущий этап"
-                disabled={locked || step === 0}
-                onClick={() => go(step - 1)}
-              >
-                <ChevronLeft size={17} />
-              </button>
-              <button
-                type="button"
-                className={tools}
-                aria-label="Следующий этап"
-                disabled={locked || step === 8}
-                onClick={() => go(step + 1)}
-              >
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          </div>
-          {step!==0&&<div aria-live="polite" className="min-h-36">
-            <h3 className="mb-2 text-2xl font-semibold">{stage[0]}</h3>
-            <p className="text-sm leading-relaxed text-slate-300">{stage[1]}</p>
-          </div>}
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                ["Снять ручку", 2],
-                ["Разобрать", 7],
-                ["Очистка", 8],
-                ["Собрать", 0],
-              ] as const
-            ).map(([label, num]) => (
-              <button
-                type="button"
-                className={button}
-                key={label}
-                disabled={locked || step === num}
-                onClick={() => go(num)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {busy && (
-            <button
-              type="button"
-              className="cursor-pointer text-sm text-cyan-200 underline"
-              onClick={() => viewer.current?.skip()}
-            >
-              Завершить движение
-            </button>
+          {step === 0 && !busy && load === "ready" && (
+            <FunnelControl
+              module={selected}
+              viewer={viewer}
+              canvas={canvas}
+              setRunning={setRunning}
+            />
           )}
-          <fieldset className="border-t border-white/15 pt-3" disabled={locked}>
-            <legend className="pr-3 text-sm text-slate-300">
-              Сменить модуль
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              {cartridges.map((c, i) => (
+          <div className="flex flex-col gap-3 border-t border-white/15 pt-3">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs tracking-widest text-cyan-300">
+                ЭТАП {step + 1} / {steps.length}
+              </span>
+              <div className="flex gap-2">
                 <button
                   type="button"
-                  key={c.id}
-                  aria-pressed={i === index}
-                  className={button}
-                  style={{ borderColor: i === index ? c.color : undefined }}
-                  onClick={() => {
-                    if (index !== i) go(0, i);
-                  }}
+                  className={tools}
+                  aria-label="Предыдущий этап"
+                  disabled={locked || step === 0}
+                  onClick={() => go(step - 1)}
                 >
-                  <span style={{ color: c.color }}>● </span>
-                  {c.name}
+                  <ChevronLeft size={17} />
+                </button>
+                <button
+                  type="button"
+                  className={tools}
+                  aria-label="Следующий этап"
+                  disabled={locked || step === 8}
+                  onClick={() => go(step + 1)}
+                >
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+            </div>
+            {step !== 0 && (
+              <div aria-live="polite" className="min-h-36">
+                <h3 className="mb-2 text-2xl font-semibold">{stage[0]}</h3>
+                <p className="text-sm leading-relaxed text-slate-300">
+                  {stage[1]}
+                </p>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["Снять ручку", 2],
+                  ["Разобрать", 7],
+                  ["Очистка", 8],
+                  ["Собрать", 0],
+                ] as const
+              ).map(([label, num]) => (
+                <button
+                  type="button"
+                  className={button}
+                  key={label}
+                  disabled={locked || step === num}
+                  onClick={() => go(num)}
+                >
+                  {label}
                 </button>
               ))}
             </div>
-            <p className="mt-3 text-sm text-slate-300">
-              {selected?.id} · {selected?.note}
-            </p>
-          </fieldset></div>
+            {busy && (
+              <button
+                type="button"
+                className="cursor-pointer text-sm text-cyan-200 underline"
+                onClick={() => viewer.current?.skip()}
+              >
+                Завершить движение
+              </button>
+            )}
+            <fieldset
+              className="border-t border-white/15 pt-3"
+              disabled={locked}
+            >
+              <legend className="pr-3 text-sm text-slate-300">
+                Модули и сценарии
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {cartridges.map((c, i) => (
+                  <button
+                    type="button"
+                    key={c.id}
+                    aria-pressed={i === index}
+                    className={button}
+                    style={{ borderColor: i === index ? c.color : undefined }}
+                    onClick={() => {
+                      if (index !== i) go(0, i);
+                    }}
+                  >
+                    <span aria-hidden="true" style={{ color: c.color }}>
+                      ●{" "}
+                    </span>
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-sm text-slate-300">
+                {selected?.id} · {selected?.target ? "Концепт · " : ""}
+                {selected?.note}
+              </p>
+            </fieldset>
+          </div>
         </div>
       </div>
+      <aside className="mt-5 grid gap-3 sm:grid-cols-3">
+        {cartridges
+          .filter((c) => c.target)
+          .map((c, i) => (
+            <button
+              type="button"
+              className="cursor-pointer rounded-2xl border border-lab-border bg-lab-surface p-5 text-left hover:border-lab-cyan disabled:cursor-default"
+              key={c.id}
+              disabled={locked}
+              onClick={() => {
+                canvas.current?.scrollIntoView({ block: "start" });
+                go(0, cartridges.indexOf(c));
+              }}
+            >
+              <span className="block font-mono text-xs text-lab-cyan">
+                КОНЦЕПТ · {c.id}
+              </span>
+              <strong className="mt-2 block text-lg">
+                {
+                  [
+                    "Сад и дача",
+                    "Обслуживание станков",
+                    "Хозяйственные работы",
+                  ][i]
+                }
+              </strong>
+              <span className="my-2 block text-sm text-lab-muted">
+                {c.note}
+              </span>
+              <span className="text-sm font-semibold text-lab-cyan">
+                Показать в 3D ↑
+              </span>
+            </button>
+          ))}
+      </aside>
+      <p className="mt-4 rounded-xl border border-lab-border p-4 text-sm">
+        <strong>Ограничения прототипа.</strong> Модули для новых задач требуют
+        проверки материалов и калибровки. Примерные объёмы в демонстрации не
+        являются нормами заправки. Воронка не предназначена для топлива, работы
+        на АЗС, питьевой воды или пищевых продуктов.
+      </p>
       <p className="mt-3 text-sm text-lab-muted">
-        Вращайте модель пальцем или мышью. При смене жидкости меняется весь
-        тракт, ручка остаётся. Поток ускорен, обороты замедлены для наглядности. Цвета и показания условные.
+        Вращайте модель пальцем или мышью. В режиме «Расходомер» ручка и прижим
+        скрыты, чтобы открыть обзор шестерён. При смене жидкости меняется весь
+        тракт, ручка остаётся. Поток ускорен, обороты замедлены для наглядности.
+        Цвета и показания условные.
       </p>
     </section>
   );

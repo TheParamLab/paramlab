@@ -1,10 +1,10 @@
-import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
-import {makeLiquid} from "./funnel-liquid";
-import {makeDisplay} from "./funnel-display";
-import type {Reading} from "./funnel-meter";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { makeDisplay, rotorFinish } from "./funnel-display";
+import { makeLiquid } from "./funnel-liquid";
+import type { Reading } from "./funnel-meter";
 import { cartridges } from "./funnel-parts";
 
 const palette: Record<string, string> = {
@@ -49,15 +49,16 @@ export async function createViewer(
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const scene = new T.Scene();
- const studio=new RoomEnvironment();
- const generator=new T.PMREMGenerator(renderer);
- const reflection=generator.fromScene(studio,.035);
- generator.dispose();studio.dispose();
- scene.environment=reflection.texture;
- scene.environmentIntensity=.68;
- renderer.toneMapping=T.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.03;
- const liquid=makeLiquid(scene);
+  const studio = new RoomEnvironment();
+  const generator = new T.PMREMGenerator(renderer);
+  const reflection = generator.fromScene(studio, 0.035);
+  generator.dispose();
+  studio.dispose();
+  scene.environment = reflection.texture;
+  scene.environmentIntensity = 0.68;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.03;
+  const liquid = makeLiquid(scene);
   const camera = new T.OrthographicCamera(-200, 200, 200, -200, 1, 4000);
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
@@ -72,7 +73,7 @@ export async function createViewer(
     controls.update();
   };
   reset();
-  scene.add(model, new T.HemisphereLight(0xfffaff, 0x829eb4, .75));
+  scene.add(model, new T.HemisphereLight(0xfffaff, 0x829eb4, 0.75));
   for (const [x, y, z, power] of [
     [-2, 4, -3, 1.65],
     [2, 1, 2, 3],
@@ -83,18 +84,19 @@ export async function createViewer(
     scene.add(light);
   }
 
-  const {texture,draw:screen}=makeDisplay();
- let targetVolume=3300;
- let focus="all";
- const pieces: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
+  const { texture, draw: screen } = makeDisplay();
+  let targetVolume = 3300;
+  let focus = "all";
+  const brushed = rotorFinish();
+  const pieces: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   model.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return;
-    const [raw="", finish = ""] = obj.name.split("_");
- const left=raw.endsWith("Left");
- const part=left?raw.slice(0,-4):raw;
- const rotor=["engine","gearbox","magnet"].includes(part);
- const axis=left?-11.025:11.025;
- if(rotor)obj.geometry.translate(-axis,32,0);
+    const [raw = "", finish = ""] = obj.name.split("_");
+    const left = raw.endsWith("Left");
+    const part = left ? raw.slice(0, -4) : raw;
+    const rotor = ["engine", "gearbox", "magnet"].includes(part);
+    const axis = left ? -11.025 : 11.025;
+    if (rotor) obj.geometry.translate(-axis, 32, 0);
     obj.geometry.computeVertexNormals();
     const opacity =
       finish === "Window"
@@ -108,10 +110,13 @@ export async function createViewer(
     obj.material = new T.MeshPhysicalMaterial({
       color: palette[finish] ?? "#ffae33",
       metalness: ["Nickel", "Brushed", "Rotors", "Yoke"].includes(finish)
-        ? .76 : .03,
- roughness:finish==="Honey"?.2:finish==="Grip"?.68:.33,
- clearcoat:["Honey","Window","Clear","Safety"].includes(finish)?1:.15,
- clearcoatRoughness:.16,
+        ? 0.76
+        : 0.03,
+      roughness: finish === "Honey" ? 0.2 : finish === "Grip" ? 0.68 : 0.33,
+      clearcoat: ["Honey", "Window", "Clear", "Safety"].includes(finish)
+        ? 1
+        : 0.15,
+      clearcoatRoughness: 0.16,
       transparent: opacity < 1,
       opacity,
       depthWrite: opacity === 1,
@@ -122,13 +127,34 @@ export async function createViewer(
         "uv",
         new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2),
       );
-      obj.material.toneMapped=false;obj.material.color.setHex(0);
+      obj.material.toneMapped = false;
+      obj.material.color.setHex(0);
       obj.material.emissive.setHex(0xffffff);
       obj.material.emissiveMap = texture;
     }
-    if(finish==="Honey")obj.renderOrder=3;
- if(finish==="Running")obj.material.emissive.setHex(0x20eeaa);
- obj.userData = { part, finish,rotor,axis,left };
+    if (finish === "Honey") obj.renderOrder = 3;
+    if (rotor) {
+      if (finish === "Rotors") {
+        const position = obj.geometry.getAttribute("position");
+        const uv = new T.Float32BufferAttribute(
+          new Float32Array(position.count * 2),
+          2,
+        );
+        for (let i = 0; i < position.count; i++)
+          uv.setXY(
+            i,
+            0.5 + position.getX(i) / 25.6,
+            0.5 + position.getY(i) / 25.6,
+          );
+        obj.geometry.setAttribute("uv", uv);
+        obj.material.map = brushed;
+      }
+      obj.material.color.setHex(0xdce3ec);
+      obj.material.roughness = 0.29;
+      obj.material.metalness = 0.56;
+    }
+    if (finish === "Running") obj.material.emissive.setHex(0x20eeaa);
+    obj.userData = { part, finish, rotor, axis, left };
     pieces.push(obj);
   });
   // A moving light traces the surfaces to clean, leaving the electronics dry.
@@ -185,7 +211,7 @@ export async function createViewer(
       seal = smooth((t - 5.5) * 2),
       gears = smooth(t - 6);
     const clean = smooth(t - 7);
-    screen(current,null,targetVolume);
+    screen(current, null, targetVolume);
     const module = cartridges[current] ?? cartridges[0];
     const accent = new T.Color(module?.color);
     for (const mesh of pieces) {
@@ -193,8 +219,8 @@ export async function createViewer(
       const dry = part === "lock" || part === "handle";
       mesh.position.set(0, 0, 0);
       mesh.rotation.set(0, 0, 0);
-      if(mesh.userData.rotor)mesh.position.set(mesh.userData.axis,-32,0);
- if (dry) mesh.position.x = -72 * grip;
+      if (mesh.userData.rotor) mesh.position.set(mesh.userData.axis, -32, 0);
+      if (dry) mesh.position.x = -72 * grip;
       if (part === "lock") mesh.position.z = -62 * pins;
       if (part === "filter") mesh.position.y = 68 * filter;
       if (part === "clamp" || part === "cam") {
@@ -265,40 +291,58 @@ export async function createViewer(
     draw();
   }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let last:Reading|null=null;
- function pour(data:Reading|null,target=targetVolume){
-  last=data;targetVolume=target;
-  const color=cartridges[current]?.color??"#ffad2e";
-  const active=!!data&&!data.done;
-  liquid.update(data,color);
-  screen(current,data,target);
-  for(const mesh of pieces){
-   const {part,finish,rotor,left}=mesh.userData;
-   // Positive X rotor carries liquid down the right-hand outer wall.
-   if(rotor)mesh.rotation.z=(left?1:-1)*(data?.volume??0)*Math.PI*2/235;
-   if(finish==="Running"){
-    mesh.material.color.set(data?.color??"#58ffab");
-    mesh.material.emissive.copy(mesh.material.color).multiplyScalar(data?.warning&&!data.done?1.6+.6*Math.sin(data.time*10):1);
-   }
-   if(["clamp","cam"].includes(part)){
-    const ghost=focus==="meter"||active;
-    mesh.material.transparent=ghost;
-    mesh.material.opacity=ghost?.12:1;
-    mesh.material.depthWrite=!ghost;
-   }
+  let last: Reading | null = null;
+  function pour(data: Reading | null, target = targetVolume) {
+    last = data;
+    targetVolume = target;
+    const color = cartridges[current]?.color ?? "#ffad2e";
+    const active = !!data && !data.done;
+    liquid.update(data, color);
+    screen(current, data, target);
+    for (const mesh of pieces) {
+      const { part, finish, rotor, left } = mesh.userData;
+      // Positive X rotor carries liquid down the right-hand outer wall.
+      if (rotor)
+        mesh.rotation.z =
+          ((left ? 1 : -1) * (data?.volume ?? 0) * Math.PI * 2) / 235;
+      if (finish === "Running") {
+        mesh.material.toneMapped = false;
+        mesh.material.color.setHex(0);
+        mesh.material.emissive
+          .set(data?.color ?? "#58ffab")
+          .multiplyScalar(
+            data?.warning && !data.done
+              ? 0.8 + 0.18 * Math.sin(data.time * 10)
+              : 1,
+          );
+      }
+      if (["handle", "lock", "clamp", "cam"].includes(part))
+        mesh.visible = focus !== "meter";
+      if (["clamp", "cam"].includes(part)) {
+        const ghost = active;
+        mesh.material.transparent = ghost;
+        mesh.material.opacity = ghost ? 0.12 : 1;
+        mesh.material.depthWrite = !ghost;
+      }
+    }
+    if (stage === 0) span = focus === "all" ? (active ? 450 : 390) : 430;
+    draw();
   }
-  if(stage===0)span=active?496:390;
-  draw();
- }
- function view(mode:string){
-   focus=mode;
-   if(mode==="meter"){
-     controls.target.set(0,-32,0);camera.position.set(-96,54,-998);camera.zoom=5;
-   }else if(mode==="screen"){
-     controls.target.set(-141,166,0);camera.position.set(-836,861,-85);camera.zoom=6;
-   }else reset();
-   camera.updateProjectionMatrix();controls.update();pour(last);
- }
+  function view(mode: string) {
+    focus = mode;
+    if (mode === "meter") {
+      controls.target.set(0, -32, 0);
+      camera.position.set(-96, 54, -998);
+      camera.zoom = 6.3;
+    } else if (mode === "screen") {
+      controls.target.set(-141, 166, 0);
+      camera.position.set(-836, 861, -85);
+      camera.zoom = 7;
+    } else reset();
+    camera.updateProjectionMatrix();
+    controls.update();
+    pour(last);
+  }
   let pending: (() => void) | undefined;
   function move(
     target: number,
@@ -307,7 +351,8 @@ export async function createViewer(
     finish: () => void,
   ) {
     cancelAnimationFrame(frame);
-    if(focus!=="all"||last)view("all");pour(null,3300);
+    if (focus !== "all" || last) view("all");
+    pour(null, 3300);
     const start = performance.now(),
       from = stage;
     cleaning = target === 8;
@@ -369,16 +414,21 @@ export async function createViewer(
       drops.dispose();
       drops.material.dispose();
       drops.geometry.dispose();
-      liquid.dispose();reflection.dispose();texture.dispose();
+      brushed.dispose();
+      liquid.dispose();
+      reflection.dispose();
+      texture.dispose();
       renderer.dispose();
     },
     { once: true },
   );
   return {
-    move,pour,view,
-    reset:()=>view("all"),
+    move,
+    pour,
+    view,
+    reset: () => view("all"),
     zoom: (scale: number) => {
-      camera.zoom = T.MathUtils.clamp(camera.zoom * scale, 0.65, 3.6);
+      camera.zoom = T.MathUtils.clamp(camera.zoom * scale, 0.65, 9);
       draw();
     },
     rotate: (angle: number) => {
