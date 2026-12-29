@@ -6,6 +6,23 @@ test("landing page is public and renders", async ({ page }) => {
   await expect(page.getByText("PARAMLAB").first()).toBeVisible();
 });
 
+test("the mobile order button stays reachable while adjusting the model", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto("/");
+  const calculator = page.locator("#calculator");
+  const order = calculator.getByRole("button", { name: /Заказать печать/ });
+  await calculator
+    .getByRole("tablist")
+    .evaluate((list) => list.scrollIntoView());
+  await expect(order).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => window.scrollBy(0, 240));
+  await expect(order).toBeInViewport({ ratio: 1 });
+  await order.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
 test("redirects anonymous visitors to the login page", async ({ page }) => {
   await page.goto("/cabinet");
 

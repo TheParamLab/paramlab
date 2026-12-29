@@ -14,19 +14,11 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { emailTailwindConfig } from "../tailwind";
 
-const blueprintBackground: CSSProperties = {
-  backgroundColor: "#0e1014",
-  backgroundImage:
-    "linear-gradient(to right, rgba(242, 244, 247, 0.08) 1px, transparent 1px), " +
-    "linear-gradient(to bottom, rgba(242, 244, 247, 0.08) 1px, transparent 1px), " +
-    "linear-gradient(to right, rgba(0, 209, 255, 0.05) 1px, transparent 1px), " +
-    "linear-gradient(to bottom, rgba(0, 209, 255, 0.05) 1px, transparent 1px)",
-  backgroundSize: "64px 64px, 64px 64px, 16px 16px, 16px 16px",
-};
+const { brand, lab } = emailTailwindConfig.theme.colors;
 
 const appHost = env.APP_URL.replace(/^https?:\/\//, "");
 const appNameUpper = APP_CONFIG.shortName.toUpperCase();
@@ -42,19 +34,19 @@ function LogoMark() {
     >
       <path
         d="M16 3 27 9.5v13L16 29 5 22.5v-13L16 3Z"
-        stroke="#f2f4f7"
+        stroke={lab.text}
         strokeWidth="2"
         strokeLinejoin="round"
       />
       <path
         d="M5 9.5 16 16l11-6.5M16 16v13"
-        stroke="#00d1ff"
+        stroke={brand.action.DEFAULT}
         strokeWidth="2"
         strokeLinejoin="round"
       />
       <path
         d="M8.5 15.5v5.2l4.5 2.6v-5.2"
-        stroke="#ff5c1a"
+        stroke={brand.DEFAULT}
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -84,10 +76,7 @@ export function EmailLayout({
         <Body className="mx-auto my-auto bg-lab-bg font-sans text-lab-text">
           <Container className="mx-auto w-full max-w-[640px] px-[14px] py-[28px]">
             <Section className="overflow-hidden rounded-[24px] border border-solid border-lab-border-strong bg-lab-surface">
-              <Section
-                style={blueprintBackground}
-                className="border-b border-solid border-lab-border px-[26px] py-[22px]"
-              >
+              <Section className="border-b border-solid border-lab-border bg-lab-elevated px-[26px] py-[22px]">
                 <Row>
                   <Column className="w-[42px] align-top">
                     <LogoMark />
@@ -104,13 +93,13 @@ export function EmailLayout({
                     </Text>
                   </Column>
                   <Column align="right" className="align-top">
-                    <Text className="m-0 inline-block rounded-[7px] border border-solid border-[#24566a] bg-[#10242d] px-[8px] py-[5px] font-mono text-[9px] font-bold uppercase leading-[11px] tracking-[1px] text-lab-cyan">
+                    <Text className="m-0 inline-block rounded-[7px] border border-solid border-lab-border-strong bg-lab-inset px-[8px] py-[5px] font-mono text-[9px] font-bold uppercase leading-[11px] tracking-[1px] text-lab-cyan">
                       CAD · 0.1 mm
                     </Text>
                   </Column>
                 </Row>
 
-                <Section className="mt-[18px] rounded-[12px] border border-solid border-lab-border bg-[#0d1015] px-[12px] py-[8px]">
+                <Section className="mt-[18px] rounded-[12px] border border-solid border-lab-border bg-lab-inset px-[12px] py-[8px]">
                   <Row>
                     <Column className="w-[112px]">
                       <Text className="m-0 font-mono text-[9px] font-bold uppercase leading-[14px] tracking-[1px] text-lab-ready">

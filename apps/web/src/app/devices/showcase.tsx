@@ -18,7 +18,7 @@ export function Showcase({ home = false }: { home?: boolean }) {
           className="section-title mb-8 inline-flex items-center gap-3 hover:text-lab-cyan"
           href="/devices"
         >
-          Готовые устройства <ArrowUpRight />
+          Устройства ParamLab <ArrowUpRight />
         </Link>
       )}
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -28,13 +28,23 @@ export function Showcase({ home = false }: { home?: boolean }) {
             key={device.slug}
             className="group flex flex-col overflow-hidden rounded-2xl border border-lab-border bg-lab-surface text-lab-text"
           >
-            <Image
-              src={photos[device.slug].cover}
-              alt={device.imageAlt}
-              sizes="(min-width:1280px) 390px,(min-width:768px) 48vw,100vw"
-              className="aspect-3/2 w-full object-cover transition duration-500 group-hover:brightness-110"
-              loading={home ? "lazy" : "eager"}
-            />
+            <div className="relative aspect-3/2">
+              <Image
+                src={photos[device.slug].cover}
+                alt={device.imageAlt}
+                fill
+                sizes="(min-width:1280px) 430px,(min-width:768px) 48vw,100vw"
+                className="object-cover"
+                loading={home ? "lazy" : "eager"}
+              />
+              <Image
+                src={photos[device.slug].detail}
+                alt=""
+                fill
+                sizes="(min-width:1280px) 430px,(min-width:768px) 48vw,100vw"
+                className="object-cover opacity-0 motion-safe:transition-opacity motion-safe:duration-500 group-hover:opacity-100 group-focus-visible:opacity-100"
+              />
+            </div>
             <div className="flex flex-1 flex-col items-start p-6 lg:p-7">
               <span className="flex flex-wrap items-center gap-2 font-mono text-xs tracking-wider uppercase text-brand-soft">
                 <span className="size-2 rounded-full bg-brand" />
