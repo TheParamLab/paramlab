@@ -85,7 +85,7 @@ export function LandingHeader() {
           <button
             type="button"
             onClick={() => setOrderModalOpen(true)}
-            className="cta-border-beam hidden h-9 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold whitespace-nowrap text-brand-foreground transition-transform duration-240 outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan sm:inline-flex"
+            className="cta-primary hidden h-9 items-center justify-center rounded-lg bg-brand-action px-4 text-sm font-semibold whitespace-nowrap text-brand-action-foreground transition duration-240 hover:bg-brand-action-hover outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan sm:inline-flex"
           >
             Заказать печать
           </button>
@@ -137,7 +137,7 @@ export function LandingHeader() {
                   setMenuOpen(false);
                   setOrderModalOpen(true);
                 }}
-                className="cta-border-beam flex h-10 items-center justify-center rounded-lg bg-brand text-sm font-semibold text-brand-foreground"
+                className="cta-primary flex h-10 items-center justify-center rounded-lg bg-brand-action text-sm font-semibold text-brand-action-foreground transition-colors hover:bg-brand-action-hover"
               >
                 Заказать печать
               </button>

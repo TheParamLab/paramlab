@@ -15,6 +15,9 @@
   --brand: #e94f0d;
   --brand-hover: #df5110;
   --brand-soft: #c2410c;
+  --brand-action: #c2410c;
+  --brand-action-hover: #a9360a;
+  --brand-action-foreground: #ffffff;
   --brand-foreground: #1b120a;
   --brand-chip-foreground: #a53508;
   --lab-bg: #f4f1ea;
@@ -26,11 +29,9 @@
   --lab-text: #171b24;
   --lab-muted: #566171;
   --lab-accent: #e94f0d;
-  --lab-cyan: #007b96;
+  --lab-cyan: #00768f;
   --lab-ready: #087f5b;
   --ease-mechanical: cubic-bezier(0.22, 1, 0.36, 1);
-  --brand-glow: color-mix(in srgb, var(--brand) 14%, transparent);
-  --brand-glow-strong: color-mix(in srgb, var(--brand) 30%, transparent);
   --cyan-glow: color-mix(in srgb, var(--lab-cyan) 20%, transparent);
   --cyan-glow-soft: color-mix(in srgb, var(--lab-cyan) 10%, transparent);
   --blueprint-major: color-mix(in srgb, var(--lab-text) 13%, transparent);
@@ -44,8 +45,8 @@
   --card-foreground: #171b24;
   --popover: #fffdf8;
   --popover-foreground: #171b24;
-  --primary: #e94f0d;
-  --primary-foreground: #1b120a;
+  --primary: #c2410c;
+  --primary-foreground: #ffffff;
   --secondary: #e9e4da;
   --secondary-foreground: #242a35;
   --muted: #ede8de;
@@ -55,15 +56,15 @@
   --destructive: #dc2626;
   --border: #d9d2c3;
   --input: #cfc7b7;
-  --ring: #007b96;
+  --ring: #00768f;
   --sidebar: #f8f5ef;
   --sidebar-foreground: #171b24;
-  --sidebar-primary: #e94f0d;
-  --sidebar-primary-foreground: #1b120a;
+  --sidebar-primary: #c2410c;
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #e9e4da;
   --sidebar-accent-foreground: #171b24;
   --sidebar-border: #d9d2c3;
-  --sidebar-ring: #007b96;
+  --sidebar-ring: #00768f;
 }
 
 /* Dark Engineering — исходная ночная палитра лаборатории paramlab.ru */
@@ -72,6 +73,9 @@
   --brand: #ff5c1a;
   --brand-hover: #ff7a3d;
   --brand-soft: #ff8a5c;
+  --brand-action: #c84a12;
+  --brand-action-hover: #ad3f0f;
+  --brand-action-foreground: #ffffff;
   --brand-foreground: #0e1014;
   --brand-chip-foreground: var(--brand);
   --lab-bg: #0e1014;
@@ -85,8 +89,6 @@
   --lab-accent: #ff5c1a;
   --lab-cyan: #00d1ff;
   --lab-ready: #10b981;
-  --brand-glow: color-mix(in srgb, var(--brand) 14%, transparent);
-  --brand-glow-strong: color-mix(in srgb, var(--brand) 30%, transparent);
   --cyan-glow: color-mix(in srgb, var(--lab-cyan) 20%, transparent);
   --cyan-glow-soft: color-mix(in srgb, var(--lab-cyan) 10%, transparent);
   --blueprint-major: color-mix(in srgb, var(--lab-text) 34%, transparent);
@@ -99,8 +101,8 @@
   --card-foreground: #f2f4f7;
   --popover: #161920;
   --popover-foreground: #f2f4f7;
-  --primary: #ff5c1a;
-  --primary-foreground: #0e1014;
+  --primary: #c84a12;
+  --primary-foreground: #ffffff;
   --secondary: #1e232d;
   --secondary-foreground: #f2f4f7;
   --muted: #161920;
@@ -113,8 +115,8 @@
   --ring: #00d1ff;
   --sidebar: #161920;
   --sidebar-foreground: #f2f4f7;
-  --sidebar-primary: #ff5c1a;
-  --sidebar-primary-foreground: #0e1014;
+  --sidebar-primary: #c84a12;
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #0e1014;
   --sidebar-accent-foreground: #f2f4f7;
   --sidebar-border: #262b36;
@@ -125,6 +127,9 @@
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-action: var(--brand-action);
+  --color-brand-action-hover: var(--brand-action-hover);
+  --color-brand-action-foreground: var(--brand-action-foreground);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-chip-foreground: var(--brand-chip-foreground);
   --color-lab-bg: var(--lab-bg);
@@ -182,59 +187,10 @@
   }
 }
 
-/* Световой блик по контуру CTA-кнопки (border-beam) */
-@keyframes border-beam-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.cta-border-beam {
+/* Спокойная тактильная CTA-кнопка без движущихся бликов */
+.cta-primary {
   position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.cta-border-beam::before {
-  content: "";
-  position: absolute;
-  inset: -140%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    transparent 265deg,
-    rgba(255, 255, 255, 0.95) 315deg,
-    var(--lab-cyan) 345deg,
-    transparent 360deg
-  );
-  opacity: 0;
-  transition: opacity 240ms var(--ease-mechanical);
-  animation: border-beam-spin 2.4s linear infinite;
-  pointer-events: none;
-  z-index: -2;
-}
-
-.cta-border-beam::after {
-  content: "";
-  position: absolute;
-  inset: 1.5px;
-  border-radius: calc(0.75rem - 1.5px);
-  background: var(--brand);
-  transition: background-color 240ms var(--ease-mechanical);
-  pointer-events: none;
-  z-index: -1;
-}
-
-.cta-border-beam:hover::before,
-.cta-border-beam:focus-visible::before {
-  opacity: 1;
-}
-
-.cta-border-beam:hover::after {
-  background: var(--brand-hover);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
 
 /* Тактильный инженерный слайдер */
@@ -258,8 +214,8 @@
   margin-top: -6px;
   border-radius: 4px;
   background: var(--brand);
-  border: 1.5px solid var(--lab-text);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--brand) 55%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lab-text) 72%, transparent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--lab-text) 22%, transparent);
   transition:
     transform 240ms var(--ease-mechanical),
     background-color 240ms var(--ease-mechanical),
@@ -270,7 +226,7 @@
 .lab-slider:focus-visible::-webkit-slider-thumb {
   transform: scale(1.1);
   background: var(--brand-hover);
-  box-shadow: 0 0 16px color-mix(in srgb, var(--brand) 85%, transparent);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--lab-text) 26%, transparent);
 }
 
 .lab-slider::-moz-range-thumb {
@@ -278,17 +234,11 @@
   width: 14px;
   border-radius: 4px;
   background: var(--brand);
-  border: 1.5px solid var(--lab-text);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--brand) 55%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lab-text) 72%, transparent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--lab-text) 22%, transparent);
   transition:
     transform 240ms var(--ease-mechanical),
     background-color 240ms var(--ease-mechanical);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cta-border-beam::before {
-    animation: none;
-  }
 }
 
 @layer base {

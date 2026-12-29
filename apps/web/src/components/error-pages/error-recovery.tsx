@@ -119,7 +119,7 @@ export function ErrorRecoveryPanel({
       />
 
       <div className="relative z-10 flex max-w-lg flex-col items-center px-2 py-8 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-brand/35 bg-brand/10 px-3 py-1 font-mono text-[11px] font-medium tracking-[0.16em] text-brand uppercase">
+        <div className="inline-flex items-center gap-2 rounded-full border border-brand/35 bg-brand/10 px-3 py-1 font-mono text-[11px] font-medium tracking-[0.16em] text-brand-soft uppercase">
           <span className="size-1.5 rounded-full bg-brand shadow-[0_0_10px_var(--brand)]" />
           HTTP 500 · recovery ready
         </div>

@@ -255,7 +255,7 @@ export function FunnelDemo() {
           ))}
           <div className="flex gap-2">
             <button
-              className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-brand-foreground hover:brightness-110 disabled:opacity-70"
+              className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-action font-semibold text-brand-action-foreground transition-colors hover:bg-brand-action-hover disabled:opacity-70"
               type="button"
               disabled={phase === "drain"}
               onClick={() =>

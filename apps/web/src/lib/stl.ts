@@ -4,8 +4,11 @@
  */
 import type { StlMesh } from "@paramlab/validators";
 
-export type { StlMesh } from "@paramlab/validators";
 export { parseStl, STL_PARSE_MAX_BYTES } from "@paramlab/validators";
+
+export interface PreviewMesh extends StlMesh {
+  colors?: Float32Array | null;
+}
 
 /** Больше — превью рисуется слишком долго; деталь сохранится без него. */
 const MAX_PREVIEW_TRIANGLES = 500_000;
@@ -19,7 +22,7 @@ const LIGHT = [-0.35, 0.6, -0.72] as const;
  * глубине. Фон прозрачный, поэтому картинка подходит обеим темам.
  */
 export async function renderStlPreview(
-  mesh: StlMesh,
+  mesh: PreviewMesh,
   pixels = 480,
 ): Promise<Blob | null> {
   const count = mesh.vertices.length / 9;
@@ -91,8 +94,23 @@ export async function renderStlPreview(
   context.lineWidth = 0.6;
   for (const face of faces) {
     const p = projected.subarray(face.index * 9, face.index * 9 + 9);
-    const lightness = Math.round(34 + face.shade * 48);
-    const color = `hsl(215 12% ${lightness}%)`;
+    let color: string;
+    if (mesh.colors) {
+      const base = face.index * 9;
+      const rgb = [0, 1, 2].map((channel) => {
+        const value =
+          ((mesh.colors?.[base + channel] ?? 0.7) +
+            (mesh.colors?.[base + 3 + channel] ?? 0.7) +
+            (mesh.colors?.[base + 6 + channel] ?? 0.7)) /
+          3;
+        const intensity = Math.max(0.22, Math.min(1, face.shade));
+        return Math.round(Math.min(1, value * intensity + 0.04) * 255);
+      });
+      color = `rgb(${rgb[0]} ${rgb[1]} ${rgb[2]})`;
+    } else {
+      const lightness = Math.round(34 + face.shade * 48);
+      color = `hsl(215 12% ${lightness}%)`;
+    }
     context.fillStyle = color;
     // Обводка тем же цветом закрывает щели между соседними гранями.
     context.strokeStyle = color;

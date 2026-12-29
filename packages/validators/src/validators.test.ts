@@ -6,6 +6,7 @@ import { loginFormSchema } from "./login";
 import { partFormatFromFileName } from "./order";
 import { otpFormSchema } from "./otp";
 import { changePasswordFormSchema } from "./password";
+import { printColorConfigSchema } from "./print-colors";
 import { profileFormSchema } from "./profile";
 
 describe("profileFormSchema", () => {
@@ -285,5 +286,36 @@ describe("partFormatFromFileName", () => {
   test("rejects everything else", () => {
     expect(partFormatFromFileName("model.obj")).toBeNull();
     expect(partFormatFromFileName("model")).toBeNull();
+  });
+});
+
+describe("printColorConfigSchema", () => {
+  test("accepts layer changes", () => {
+    const result = printColorConfigSchema.safeParse({
+      baseColor: "black",
+      layerChanges: [
+        { layer: 12, color: "orange" },
+        { layer: 30, color: "white" },
+      ],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  test("rejects duplicate layers and unknown colors", () => {
+    expect(
+      printColorConfigSchema.safeParse({
+        baseColor: "black",
+        layerChanges: [
+          { layer: 12, color: "orange" },
+          { layer: 12, color: "white" },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      printColorConfigSchema.safeParse({
+        baseColor: "black",
+        layerChanges: [{ layer: 12, color: "transparent" }],
+      }).success,
+    ).toBe(false);
   });
 });

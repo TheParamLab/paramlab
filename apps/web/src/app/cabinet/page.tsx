@@ -53,7 +53,7 @@ async function Overview() {
           label="Заказов в работе"
           value={String(summary.active)}
           hint="оплачены и запущены в производство"
-          accent="text-brand"
+          accent="text-brand-soft"
         />
         <StatCard
           label="Всего заказов"

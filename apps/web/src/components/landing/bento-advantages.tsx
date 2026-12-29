@@ -274,7 +274,7 @@ export function BentoAdvantages() {
                   <span className="font-mono text-xs text-lab-muted">
                     POLYMERS · 02
                   </span>
-                  <span className="rounded-md border border-lab-border bg-lab-bg px-2 py-0.5 font-mono text-xs text-brand">
+                  <span className="rounded-md border border-lab-border bg-lab-bg px-2 py-0.5 font-mono text-xs text-brand-soft">
                     Сушка 80 °C
                   </span>
                 </div>

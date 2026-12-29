@@ -180,10 +180,10 @@ export function Hero() {
       }}
       className="relative overflow-hidden border-b border-lab-border bg-lab-bg text-lab-text"
     >
-      {/* Базовая чертежная миллиметровка (opacity: 0.06) */}
+      {/* Базовая чертежная миллиметровка (opacity: 0.04) */}
       <div
         aria-hidden="true"
-        className="bg-blueprint pointer-events-none absolute inset-0 opacity-[0.06]"
+        className="bg-blueprint pointer-events-none absolute inset-0 opacity-[0.04]"
       />
 
       {/* Эффект светового стола: радиальная подсветка миллиметровки за курсором */}
@@ -193,7 +193,7 @@ export function Hero() {
           maskImage: `radial-gradient(480px circle at ${cursorPos.x}px ${cursorPos.y}px, black 0%, transparent 100%)`,
           WebkitMaskImage: `radial-gradient(480px circle at ${cursorPos.x}px ${cursorPos.y}px, black 0%, transparent 100%)`,
         }}
-        className="bg-blueprint pointer-events-none absolute inset-0 opacity-[0.18] transition-opacity duration-300"
+        className="bg-blueprint pointer-events-none absolute inset-0 opacity-[0.1] transition-opacity duration-300"
       />
       <div
         aria-hidden="true"
@@ -245,7 +245,7 @@ export function Hero() {
             </div>
 
             {/* Панель управления параметрами */}
-            <div className="flex flex-col gap-5 rounded-[24px] border border-lab-border bg-lab-surface p-5 sm:p-6">
+            <div className="flex flex-col gap-5 rounded-3xl border border-lab-border bg-lab-surface p-5 sm:p-6">
               {/* 1. Навигация по большому каталогу CAD-шаблонов + категории + быстрые типоразмеры */}
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -330,14 +330,14 @@ export function Hero() {
                         className={cn(
                           "flex items-center gap-2 rounded-[10px] border px-2.5 py-2 text-left text-xs font-medium transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan",
                           selected
-                            ? "border-brand bg-brand/15 text-lab-text shadow-[0_0_16px_var(--brand-glow)]"
+                            ? "border-brand bg-brand/15 text-lab-text"
                             : "border-lab-border bg-lab-bg/70 text-lab-muted hover:border-lab-muted/50 hover:text-lab-text",
                         )}
                       >
                         <Icon
                           className={cn(
                             "size-3.5 shrink-0",
-                            selected ? "text-brand" : "text-lab-muted",
+                            selected ? "text-brand-soft" : "text-lab-muted",
                           )}
                         />
                         <span className="truncate">{item.shortLabel}</span>
@@ -467,7 +467,7 @@ export function Hero() {
                         htmlFor="param-text-input"
                         className="flex items-center gap-2 text-xs font-medium text-lab-text sm:text-sm"
                       >
-                        <span className="inline-flex h-5 items-center justify-center rounded border border-brand/50 bg-brand/15 px-1.5 font-mono text-[10px] font-bold text-brand">
+                        <span className="inline-flex h-5 items-center justify-center rounded border border-brand/50 bg-brand/15 px-1.5 font-mono text-[10px] font-bold text-brand-soft">
                           {part.textParam.code}
                         </span>
                         <span>{part.textParam.label}</span>
@@ -505,7 +505,7 @@ export function Hero() {
                             className={cn(
                               "rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors",
                               active
-                                ? "border-brand bg-brand/20 text-brand"
+                                ? "border-brand bg-brand/20 text-brand-soft"
                                 : "border-lab-border bg-lab-surface text-lab-muted hover:border-lab-cyan/50 hover:text-lab-text",
                             )}
                           >
@@ -639,14 +639,14 @@ export function Hero() {
                 )}
               >
                 {isThinWallWarning ? (
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brand" />
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brand-soft" />
                 ) : (
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-lab-ready" />
                 )}
                 <div className="font-mono text-xs leading-relaxed tabular-nums">
                   {isWallClamped ? (
                     <span>
-                      <strong className="text-brand">
+                      <strong className="text-brand-soft">
                         Контроль тонкой стенки:
                       </strong>{" "}
                       внутренний канал автоматически ограничен до{" "}
@@ -655,7 +655,7 @@ export function Hero() {
                     </span>
                   ) : isThinWallWarning ? (
                     <span>
-                      <strong className="text-brand">
+                      <strong className="text-brand-soft">
                         Предупреждение CAD:
                       </strong>{" "}
                       расчетная стенка {rawWall.toFixed(1)} мм тоньше
@@ -675,7 +675,7 @@ export function Hero() {
               </div>
 
               {/* 5. Блок расчета в реальном времени + CTA */}
-              <div className="flex flex-col gap-4 rounded-[16px] border border-lab-border bg-lab-bg p-4">
+              <div className="flex flex-col gap-4 rounded-2xl border border-lab-border bg-lab-bg p-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <span className="font-mono text-[11px] tracking-wider text-lab-muted uppercase">
@@ -742,7 +742,7 @@ export function Hero() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 rounded-lg border border-lab-border/70 bg-lab-surface/60 px-3 py-2">
-                    <Clock className="size-4 shrink-0 text-brand" />
+                    <Clock className="size-4 shrink-0 text-brand-soft" />
                     <div>
                       <p className="text-[10px] text-lab-muted">Время печати</p>
                       <p className="font-semibold text-lab-text">
@@ -752,11 +752,11 @@ export function Hero() {
                   </div>
                 </div>
 
-                {/* Главная CTA-кнопка с border-beam */}
+                {/* Главная CTA-кнопка */}
                 <button
                   type="button"
                   onClick={() => setOrderModalOpen(true)}
-                  className="cta-border-beam flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-brand px-6 text-base font-bold text-brand-foreground shadow-[0_0_25px_var(--brand-glow-strong)] transition-transform duration-240 outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan active:scale-[0.99]"
+                  className="cta-primary flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-brand-action px-6 text-base font-bold text-brand-action-foreground transition duration-240 hover:bg-brand-action-hover outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan active:scale-[0.99]"
                 >
                   <span>Заказать печать</span>
                   <ArrowRight className="size-4" />

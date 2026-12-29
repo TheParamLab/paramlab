@@ -1,4 +1,8 @@
-import type { MaterialId, OrderStatus } from "@paramlab/validators";
+import type {
+  MaterialId,
+  OrderStatus,
+  PrintColorConfig,
+} from "@paramlab/validators";
 import { relations, sql } from "drizzle-orm";
 import { index, pgTable, uniqueIndex } from "drizzle-orm/pg-core";
 
@@ -137,6 +141,7 @@ export const OrderItem = pgTable(
     fileKey: t.text().notNull(),
     fileName: t.varchar({ length: 255 }).notNull(),
     materialId: t.text().$type<MaterialId>().notNull(),
+    colorConfig: t.jsonb().$type<PrintColorConfig>(),
     quantity: t.integer().notNull(),
     massGrams: t.integer().notNull(),
     priceRub: t.integer().notNull(),

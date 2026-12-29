@@ -105,7 +105,10 @@ export function UploadHero() {
 
       <div className="grid w-full max-w-4xl gap-3 sm:grid-cols-2">
         <div className="flex items-start gap-3 rounded-2xl border border-lab-border bg-lab-surface p-4 text-left">
-          <FileUp className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
+          <FileUp
+            className="mt-0.5 size-5 shrink-0 text-brand-soft"
+            aria-hidden
+          />
           <div>
             <p className="font-medium">Печать вашей готовой модели</p>
             <p className="mt-1 text-sm text-lab-muted">
@@ -155,7 +158,7 @@ export function UploadHero() {
             : "border-lab-border-strong bg-lab-inset hover:border-brand/60",
         )}
       >
-        <FileUp className="size-10 text-brand" aria-hidden />
+        <FileUp className="size-10 text-brand-soft" aria-hidden />
         <span className="text-lg font-medium">
           Перетащите STL сюда или выберите файл
         </span>
@@ -225,7 +228,7 @@ export function UploadHero() {
           </div>
           <Link
             href={paths.parts.root}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand px-6 font-medium text-brand-foreground transition-colors duration-240 hover:bg-brand-hover"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-action px-6 font-medium text-brand-action-foreground transition-colors duration-240 hover:bg-brand-action-hover"
           >
             <PackageOpen className="size-5" aria-hidden />
             Заказать печать этой детали

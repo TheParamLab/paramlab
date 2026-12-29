@@ -107,7 +107,7 @@ export function FunnelJournal() {
         </div>
       </section>
       <a
-        className="mt-10 inline-flex rounded-xl bg-brand px-5 py-3 font-semibold text-brand-foreground"
+        className="mt-10 inline-flex rounded-xl bg-brand-action px-5 py-3 font-semibold text-brand-action-foreground transition-colors hover:bg-brand-action-hover"
         href="#availability"
       >
         К началу продаж ↑

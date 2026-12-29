@@ -14,12 +14,15 @@ import { FileBox, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { formatFileSize } from "~/lib/format";
-import { parseStl, renderStlPreview, STL_PARSE_MAX_BYTES } from "~/lib/stl";
+import type { ModelMesh } from "~/lib/model-mesh";
+import { renderStlPreview } from "~/lib/stl";
 import { client, orpc } from "~/orpc/react";
 import { MaterialSelect } from "./material-select";
+import { PartModelViewer } from "./part-model-viewer";
 
 interface Draft {
   file: File;
+  mesh: ModelMesh | null;
   size: [number, number, number] | null;
   volumeCm3: number | null;
   preview: Blob | null;
@@ -72,9 +75,11 @@ export function PartUpload() {
     selection.current += 1;
     const current = selection.current;
     const mesh =
-      format === "stl" && file.size <= STL_PARSE_MAX_BYTES
-        ? parseStl(await file.arrayBuffer())
-        : null;
+      format === "step"
+        ? null
+        : await import("~/lib/model-mesh").then(({ parseModelFile }) =>
+            parseModelFile(file),
+          );
     const preview = mesh ? await renderStlPreview(mesh) : null;
     // Пока шёл разбор, пользователь выбрал другой файл или убрал этот.
     if (current !== selection.current) return;
@@ -83,6 +88,7 @@ export function PartUpload() {
     const volumeCm3 = mesh && mesh.volumeCm3 > 0 ? mesh.volumeCm3 : null;
     setDraft({
       file,
+      mesh,
       size: mesh?.size.every((dimension) => dimension > 0) ? mesh.size : null,
       // У модели без толщины объём нулевой — вес тогда вводится вручную.
       volumeCm3: volumeCm3,
@@ -193,19 +199,18 @@ export function PartUpload() {
 
   return (
     <form
-      className="grid gap-4 rounded-xl border p-4 sm:grid-cols-[10rem_1fr]"
+      className="grid gap-4 rounded-xl border p-4 sm:grid-cols-[14rem_1fr]"
       onSubmit={(event) => {
         event.preventDefault();
         if (name.trim() && massValid) save.mutate(draft);
       }}
     >
       <div className="flex aspect-square items-center justify-center rounded-lg bg-muted">
-        {draft.previewUrl ? (
-          // biome-ignore lint/performance/noImgElement: локальный blob-URL
-          <img
-            src={draft.previewUrl}
-            alt={`Превью модели ${draft.file.name}`}
-            className="size-full object-contain"
+        {draft.mesh ? (
+          <PartModelViewer
+            mesh={draft.mesh}
+            label={`3D-модель ${draft.file.name}`}
+            className="aspect-square"
           />
         ) : (
           <FileBox className="size-10 text-muted-foreground" />

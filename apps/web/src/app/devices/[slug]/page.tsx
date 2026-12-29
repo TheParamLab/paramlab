@@ -93,7 +93,7 @@ export default async function DevicePage(props: Props) {
             >
               {device.purchaseUrl ? (
                 <a
-                  className="inline-block rounded-xl bg-brand px-6 py-3 font-semibold text-brand-foreground"
+                  className="inline-block rounded-xl bg-brand-action px-6 py-3 font-semibold text-brand-action-foreground transition-colors hover:bg-brand-action-hover"
                   href={device.purchaseUrl}
                 >
                   Купить

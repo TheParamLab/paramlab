@@ -24,6 +24,7 @@ export const byId = protectedProcedure
       .select({
         quantity: OrderItem.quantity,
         materialId: OrderItem.materialId,
+        colorConfig: OrderItem.colorConfig,
       })
       .from(OrderItem)
       .innerJoin(Order, eq(OrderItem.orderId, Order.id))
@@ -31,9 +32,10 @@ export const byId = protectedProcedure
       .orderBy(desc(Order.createdAt))
       .limit(1);
 
-    const { fileKey: _fileKey, previewKey, ...part } = row;
+    const { fileKey, previewKey, ...part } = row;
     return {
       ...part,
+      fileUrl: await context.storage.downloadUrl(fileKey),
       previewUrl: previewKey
         ? await context.storage.downloadUrl(previewKey)
         : null,

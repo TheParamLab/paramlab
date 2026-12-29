@@ -341,9 +341,18 @@ describe("order", () => {
     const session = await createSession(api.db);
     const part = await createPart(session);
 
+    const colorConfig = {
+      baseColor: "black" as const,
+      layerChanges: [{ layer: 10, color: "orange" as const }],
+    };
     const order = await call(
       orderRouter.create,
-      checkout({ partId: part.id, materialId: "petg", quantity: 10 }),
+      checkout({
+        partId: part.id,
+        materialId: "petg",
+        quantity: 10,
+        colorConfig,
+      }),
       { context: api.context(session) },
     );
     // 400 + 50 г × 10 шт. × 18 ₽ × 0,8 (серия) = 7 600 ₽
@@ -361,13 +370,18 @@ describe("order", () => {
       partName: "Втулка",
       quantity: 10,
       priceRub: 7600,
+      colorConfig,
     });
     expect(found.events.map((e) => e.status)).toEqual(["pending_payment"]);
 
     const parts = await call(partRouter.list, undefined, {
       context: api.context(session),
     });
-    expect(parts[0]?.lastOrder).toEqual({ quantity: 10, materialId: "petg" });
+    expect(parts[0]?.lastOrder).toEqual({
+      quantity: 10,
+      materialId: "petg",
+      colorConfig,
+    });
   });
 
   it("reuses the order and payment for a checkout retry", async () => {

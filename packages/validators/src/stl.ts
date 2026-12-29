@@ -120,7 +120,7 @@ function parseAsciiStl(buffer: ArrayBuffer): StlMesh | null {
   return meshFromVertices(Float32Array.from(values));
 }
 
-function meshFromVertices(vertices: Float32Array): StlMesh | null {
+export function meshFromVertices(vertices: Float32Array): StlMesh | null {
   if (vertices.length === 0 || vertices.length % 9 !== 0) return null;
 
   const min = [Infinity, Infinity, Infinity];

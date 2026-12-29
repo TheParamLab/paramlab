@@ -49,7 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="ru" suppressHydrationWarning>
       <body
         className={cn(
-          "min-h-screen bg-lab-bg font-sans text-lab-text antialiased selection:bg-brand selection:text-brand-foreground",
+          "min-h-screen bg-lab-bg font-sans text-lab-text antialiased selection:bg-brand-action selection:text-brand-action-foreground",
           onestSans.variable,
           jetbrainsMono.variable,
         )}

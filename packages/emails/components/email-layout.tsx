@@ -220,8 +220,7 @@ export function EmailButton({
   return (
     <Button
       href={href}
-      style={{ boxShadow: "0 0 24px rgba(255, 92, 26, 0.28)" }}
-      className="box-border inline-block rounded-[12px] border border-solid border-brand-soft bg-brand px-[24px] py-[13px] text-center font-mono text-[13px] font-bold uppercase leading-[16px] tracking-[0.8px] text-brand-foreground no-underline"
+      className="box-border inline-block rounded-[12px] border border-solid border-brand-action bg-brand-action px-[24px] py-[13px] text-center font-mono text-[13px] font-bold uppercase leading-[16px] tracking-[0.8px] text-brand-action-foreground no-underline"
     >
       {children}
     </Button>

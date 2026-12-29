@@ -5,12 +5,15 @@ import { paths } from "@paramlab/config";
 import { Badge, Button, cn, Input, Label, Spinner, toast } from "@paramlab/ui";
 import {
   calcPartPrice,
+  defaultPrintColorConfig,
   deliveryPointParcelProblem,
   getMaterial,
   MATERIALS,
   type MaterialId,
   normalizeRecipientPhone,
   ORDER_QUANTITY,
+  PRINT_LAYER_HEIGHT_MM,
+  type PrintColorConfig,
   packageDimensions,
   partMassFor,
   recipientPhoneSchema,
@@ -40,6 +43,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { formatNumber, formatRub } from "~/lib/format";
 import { client, orpc } from "~/orpc/react";
+import { PartModelViewer } from "./part-model-viewer";
+import { PrintColorEditor } from "./print-color-editor";
+import { usePartModel } from "./use-part-model";
 
 type Part = RouterOutputs["part"]["byId"];
 type Point = RouterOutputs["deliveryPoint"]["search"]["points"][number];
@@ -123,6 +129,10 @@ export function CheckoutExperience({
   const [quantity, setQuantity] = useState(() =>
     clampQuantity(initialQuantity ?? part.lastOrder?.quantity ?? 1),
   );
+  const [colorConfig, setColorConfig] = useState<PrintColorConfig>(
+    () => part.lastOrder?.colorConfig ?? defaultPrintColorConfig(),
+  );
+  const model = usePartModel(part);
   const [recipientName, setRecipientName] = useState("");
   const [phoneInput, setPhoneInput] = useState("");
   const [pointQuery, setPointQuery] = useState("");
@@ -139,6 +149,17 @@ export function CheckoutExperience({
     part.sizeX != null && part.sizeY != null && part.sizeZ != null
       ? ([part.sizeX, part.sizeY, part.sizeZ] as const)
       : null;
+  const modelHeightMm = model.mesh?.size[2] ?? size?.[2] ?? null;
+  const maxPrintLayer =
+    modelHeightMm != null
+      ? Math.max(1, Math.ceil(modelHeightMm / PRINT_LAYER_HEIGHT_MM))
+      : 1000;
+  const uniqueColorLayers = new Set(
+    colorConfig.layerChanges.map((change) => change.layer),
+  );
+  const colorConfigValid =
+    uniqueColorLayers.size === colorConfig.layerChanges.length &&
+    colorConfig.layerChanges.every((change) => change.layer <= maxPrintLayer);
   const price = calcPartPrice({
     massGrams,
     materialId,
@@ -167,7 +188,7 @@ export function CheckoutExperience({
     enabled: searchEnabled && (!point || pointParcelProblem != null),
   });
 
-  const quoteInput =
+  const checkoutInput =
     point && !pointParcelProblem && phoneValid && recipientValid
       ? {
           partId: part.id,
@@ -178,6 +199,13 @@ export function CheckoutExperience({
           deliveryPointId: point.id,
         }
       : null;
+  const quoteInput = checkoutInput
+    ? { ...checkoutInput, colorConfig: null }
+    : null;
+  const orderInput =
+    checkoutInput && colorConfigValid
+      ? { ...checkoutInput, colorConfig }
+      : null;
   const quote = useQuery({
     ...orpc.order.quote.queryOptions({
       input: quoteInput as NonNullable<typeof quoteInput>,
@@ -187,7 +215,7 @@ export function CheckoutExperience({
 
   const createOrder = useMutation({
     mutationKey: orpc.order.create.mutationOptions().mutationKey,
-    mutationFn: async (input: NonNullable<typeof quoteInput>) => {
+    mutationFn: async (input: NonNullable<typeof orderInput>) => {
       // Persist only an opaque fingerprint and ID so a reload can retry
       // the same checkout without storing the recipient's contact details.
       const digest = await crypto.subtle.digest(
@@ -234,7 +262,7 @@ export function CheckoutExperience({
   });
 
   const orderSubmissionDisabled =
-    !quoteInput || !quote.data || quote.isError || createOrder.isPending;
+    !orderInput || !quote.data || quote.isError || createOrder.isPending;
   const points = search.data?.points ?? [];
   const steps = [
     { label: "Деталь", done: true },
@@ -322,6 +350,19 @@ export function CheckoutExperience({
             />
 
             <div className="mt-5 flex flex-col gap-5">
+              {model.mesh ? (
+                <PartModelViewer
+                  mesh={model.mesh}
+                  colorConfig={colorConfig}
+                  label={`3D-модель детали «${part.name}»`}
+                  className="aspect-[16/10] border bg-muted"
+                />
+              ) : model.status === "loading" ? (
+                <div className="flex aspect-[16/10] items-center justify-center gap-2 rounded-lg border bg-muted/45 text-sm text-muted-foreground">
+                  <Spinner className="size-4" /> Загружаем 3D-модель…
+                </div>
+              ) : null}
+
               <div className="flex flex-col gap-4 rounded-xl border bg-muted/35 p-3 sm:flex-row sm:items-center">
                 <div className="flex aspect-square w-full max-w-36 items-center justify-center overflow-hidden rounded-lg bg-background">
                   {part.previewUrl ? (
@@ -401,6 +442,12 @@ export function CheckoutExperience({
                   })}
                 </div>
               </div>
+
+              <PrintColorEditor
+                value={colorConfig}
+                onChange={setColorConfig}
+                heightMm={modelHeightMm}
+              />
 
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
@@ -775,7 +822,7 @@ export function CheckoutExperience({
                 size="lg"
                 className="h-12 w-full text-base"
                 disabled={orderSubmissionDisabled}
-                onClick={() => quoteInput && createOrder.mutate(quoteInput)}
+                onClick={() => orderInput && createOrder.mutate(orderInput)}
               >
                 {createOrder.isPending ? (
                   "Создаем заказ…"
@@ -826,7 +873,7 @@ export function CheckoutExperience({
                 size="lg"
                 className="h-11 min-w-36"
                 disabled={orderSubmissionDisabled}
-                onClick={() => quoteInput && createOrder.mutate(quoteInput)}
+                onClick={() => orderInput && createOrder.mutate(orderInput)}
               >
                 {createOrder.isPending ? "Создаем…" : "Оплатить"}
               </Button>

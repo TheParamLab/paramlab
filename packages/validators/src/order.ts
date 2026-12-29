@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { MATERIAL_IDS, ORDER_QUANTITY, PART_MASS } from "./catalog";
+import { printColorConfigSchema } from "./print-colors";
 
 export const PART_FORMATS = ["stl", "step", "3mf"] as const;
 export type PartFormat = (typeof PART_FORMATS)[number];
@@ -65,6 +66,7 @@ export const createOrderSchema = z.object({
   recipientName: z.string().trim().min(2).max(120),
   recipientPhone: recipientPhoneSchema,
   deliveryPointId: z.string().min(1).max(32),
+  colorConfig: printColorConfigSchema.nullable().default(null),
 });
 
 /**

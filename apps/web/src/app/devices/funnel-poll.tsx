@@ -24,7 +24,7 @@ const cars: Record<string, Record<string, string[]>> = {
 const input =
   "w-full min-w-0 rounded-xl border border-lab-border bg-lab-bg px-3 py-3 text-base";
 const cta =
-  "w-full cursor-pointer rounded-xl bg-brand px-3 py-3 font-semibold text-brand-foreground disabled:opacity-50";
+  "w-full cursor-pointer rounded-xl bg-brand-action px-3 py-3 font-semibold text-brand-action-foreground transition-colors hover:bg-brand-action-hover disabled:opacity-50";
 export function FunnelPoll() {
   const [car, setCar] = useState(["", "", ""]);
   const [checked, setChecked] = useState(false);

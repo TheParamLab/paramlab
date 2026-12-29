@@ -33,6 +33,7 @@
         "@tanstack/react-query": "^5.109.0",
         "@vercel/otel": "^2.3.0",
         "better-auth": "1.7.32",
+        "fflate": "0.8.4",
         "lucide-react": "^1.96.0",
         "motion": "^15.0.3",
         "next": "16.5.3",

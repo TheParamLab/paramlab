@@ -228,7 +228,9 @@ export function OrderSpecModal() {
                   {cleanLabelText && (
                     <span className="w-full rounded-md border border-brand/40 bg-brand/10 px-2.5 py-1 text-lab-text">
                       Надпись рельефа (Z = 2.4..3.0 мм):{" "}
-                      <strong className="text-brand">«{cleanLabelText}»</strong>
+                      <strong className="text-brand-soft">
+                        «{cleanLabelText}»
+                      </strong>
                     </span>
                   )}
                   <span>
@@ -275,7 +277,7 @@ export function OrderSpecModal() {
                 </div>
 
                 <div className="mt-1 flex items-center gap-2.5 rounded-[12px] border border-lab-border bg-lab-bg px-3.5 py-2.5">
-                  <MapPin className="size-4 shrink-0 text-brand" />
+                  <MapPin className="size-4 shrink-0 text-brand-soft" />
                   <input
                     type="text"
                     aria-label="Город и пункт выдачи"
@@ -321,7 +323,7 @@ export function OrderSpecModal() {
                     });
                     if (draft) saveDraftPart(draft);
                   }}
-                  className="cta-border-beam inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-brand-foreground transition-transform duration-240 outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan"
+                  className="cta-primary inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-action px-6 text-sm font-semibold text-brand-action-foreground transition duration-240 hover:bg-brand-action-hover outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan"
                 >
                   Перейти к оплате и выбору ПВЗ
                   <ArrowRight className="size-4" />
