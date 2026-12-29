@@ -2,7 +2,12 @@
 
 import { paths } from "@paramlab/config";
 import { cn } from "@paramlab/ui";
-import { calcPartPrice, estimateMassFromVolume } from "@paramlab/validators";
+import {
+  calcPartPrice,
+  DELIVERY_MIN_RUB,
+  estimateMassFromVolume,
+  MIN_ORDER_RUB,
+} from "@paramlab/validators";
 import { ArrowDownRight, PackageOpen, Truck, Upload } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,7 +17,7 @@ import { PartModelViewer } from "~/components/parts/part-model-viewer";
 import type { ModelMesh } from "~/lib/model-mesh";
 import { parseStl, STL_PARSE_MAX_BYTES } from "~/lib/stl";
 
-const DELIVERY_RUB = 199;
+const DELIVERY_RUB = DELIVERY_MIN_RUB;
 
 const rubFmt = new Intl.NumberFormat("ru-RU", {
   style: "currency",
@@ -72,7 +77,7 @@ export function UploadHero() {
       massGrams,
       materialId: "petg",
       quantity: 1,
-      size: mesh.size,
+      channel: "custom",
     });
     setEstimate({
       mesh: { ...mesh, colors: null },
@@ -91,7 +96,7 @@ export function UploadHero() {
       id="top"
       aria-labelledby="upload-hero-title"
       className={cn(
-        "mx-auto grid max-w-[1440px] scroll-mt-20 items-center gap-6 px-5 py-12 sm:px-8 lg:grid-cols-[49fr_51fr] lg:px-12 lg:py-16 xl:py-20",
+        "mx-auto grid max-w-360 scroll-mt-20 items-center gap-6 px-5 py-12 sm:px-8 lg:grid-cols-[49fr_51fr] lg:px-12 lg:py-16 xl:py-20",
         dragOver &&
           "rounded-2xl outline-2 -outline-offset-4 outline-dashed outline-brand",
       )}
@@ -166,7 +171,7 @@ export function UploadHero() {
         {!estimate && (
           <>
             <p className="mt-5 text-sm font-medium">
-              От 990 ₽ · Расчёт без регистрации
+              От {MIN_ORDER_RUB.custom} ₽ · Расчёт без регистрации
             </p>
             <p className="mt-2 max-w-md text-sm text-lab-muted">
               Перетащите STL до 25 МБ сюда — расчёт идёт в браузере. STEP и 3MF
@@ -207,7 +212,7 @@ export function UploadHero() {
             <div className="flex flex-col gap-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-lab-muted">
-                  Печать{estimate.smallPart ? " · тариф мелкой детали" : ""}
+                  Печать{estimate.smallPart ? " · входной тариф" : ""}
                 </span>
                 <span className="font-mono">
                   {rubFmt.format(estimate.printRub)}
@@ -217,10 +222,12 @@ export function UploadHero() {
                 <span className="flex items-center gap-1.5 text-lab-muted">
                   <Truck className="size-4" aria-hidden /> Доставка до ПВЗ Ozon
                 </span>
-                <span className="font-mono">{rubFmt.format(DELIVERY_RUB)}</span>
+                <span className="font-mono">
+                  от {rubFmt.format(DELIVERY_RUB)}
+                </span>
               </div>
               <div className="flex justify-between border-t border-lab-border-strong pt-2 text-base font-medium">
-                <span>Итого под ключ</span>
+                <span>Итого под ключ, от</span>
                 <span className="font-mono text-xl text-lab-cyan">
                   {rubFmt.format(total)}
                 </span>
@@ -234,8 +241,9 @@ export function UploadHero() {
               Заказать печать этой детали
             </Link>
             <p className="text-center text-xs text-lab-muted">
-              Понадобится бесплатная регистрация — файл вы загрузите ещё раз в
-              личном кабинете, оплата картой через YooKassa.
+              Предварительная оценка по объему модели. Понадобится бесплатная
+              регистрация — файл вы загрузите ещё раз в личном кабинете, оплата
+              картой через YooKassa.
             </p>
           </div>
         )}

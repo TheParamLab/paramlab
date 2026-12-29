@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { MATERIAL_IDS, ORDER_QUANTITY, PART_MASS } from "./catalog";
+import { INSTANT_MATERIAL_IDS, ORDER_QUANTITY, PART_MASS } from "./catalog";
 import { printColorConfigSchema } from "./print-colors";
 
 export const PART_FORMATS = ["stl", "step", "3mf"] as const;
@@ -38,7 +38,7 @@ export const createPartSchema = z.object({
   /** Объем модели, см³ — если его удалось прочитать из файла. */
   volumeCm3: z.number().positive().max(1_000_000).nullable().default(null),
   massGrams: z.number().int().min(PART_MASS.min).max(PART_MASS.max),
-  materialId: z.enum(MATERIAL_IDS),
+  materialId: z.enum(INSTANT_MATERIAL_IDS),
 });
 
 export type CreatePartInput = z.input<typeof createPartSchema>;
@@ -61,7 +61,7 @@ export function normalizeRecipientPhone(value: string) {
 
 export const createOrderSchema = z.object({
   partId: z.uuid(),
-  materialId: z.enum(MATERIAL_IDS),
+  materialId: z.enum(INSTANT_MATERIAL_IDS),
   quantity: z.number().int().min(ORDER_QUANTITY.min).max(ORDER_QUANTITY.max),
   recipientName: z.string().trim().min(2).max(120),
   recipientPhone: recipientPhoneSchema,

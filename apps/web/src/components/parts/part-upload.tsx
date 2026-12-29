@@ -3,8 +3,8 @@
 import { Button, cn, Input, Label, toast } from "@paramlab/ui";
 import {
   estimateMassFromVolume,
+  type InstantMaterialId,
   MATERIALS,
-  type MaterialId,
   PART_FILE_MAX_BYTES,
   PART_MASS,
   partFormatFromFileName,
@@ -43,7 +43,7 @@ export function PartUpload() {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [name, setName] = useState("");
-  const [materialId, setMaterialId] = useState<MaterialId>("petg");
+  const [materialId, setMaterialId] = useState<InstantMaterialId>("petg");
   const [mass, setMass] = useState("");
   const [dragging, setDragging] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -103,7 +103,7 @@ export function PartUpload() {
     );
   }
 
-  function changeMaterial(next: MaterialId) {
+  function changeMaterial(next: InstantMaterialId) {
     setMaterialId(next);
     // Масса зависит от плотности пластика — пересчитываем по объему модели.
     if (draft?.volumeCm3 != null) {

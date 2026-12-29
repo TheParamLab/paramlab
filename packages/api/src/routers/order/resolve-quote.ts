@@ -3,8 +3,11 @@ import type { db } from "@paramlab/db";
 import { and, DeliveryPoint, eq, Part } from "@paramlab/db";
 import {
   calcPartPrice,
+  DELIVERY_MIN_RUB,
   deliveryPointParcelProblem,
-  type MaterialId,
+  type InstantMaterialId,
+  PRINT_LAYER_HEIGHT_MM,
+  type PrintColorConfig,
   packageDimensions,
   partMassFor,
 } from "@paramlab/validators";
@@ -15,8 +18,8 @@ import {
   ozonConfigured,
 } from "../../integrations/ozon-delivery";
 
-/** Фиксированный тариф доставки до ПВЗ, когда Ozon API не настроен или недоступен. */
-const FLAT_DELIVERY_RUB = 199;
+/** Тариф доставки до ПВЗ, когда Ozon API не настроен или недоступен. */
+const FLAT_DELIVERY_RUB = DELIVERY_MIN_RUB;
 
 type Db = typeof db;
 
@@ -30,10 +33,11 @@ export async function resolveQuote(
   input: {
     userId: string;
     partId: string;
-    materialId: MaterialId;
+    materialId: InstantMaterialId;
     quantity: number;
     recipientPhone: string;
     deliveryPointId: string;
+    colorConfig: PrintColorConfig | null;
   },
 ) {
   const [part, point] = await Promise.all([
@@ -51,6 +55,15 @@ export async function resolveQuote(
   if (!part) return { error: "NOT_FOUND" as const };
   if (!point?.active) return { error: "POINT_NOT_FOUND" as const };
 
+  if (part.sizeZ != null && input.colorConfig) {
+    const maxLayer = Math.max(1, Math.ceil(part.sizeZ / PRINT_LAYER_HEIGHT_MM));
+    if (
+      input.colorConfig.layerChanges.some((change) => change.layer > maxLayer)
+    ) {
+      return { error: "INVALID_COLOR_CONFIG" as const };
+    }
+  }
+
   const massGrams = partMassFor(part, input.materialId);
   const size =
     part.sizeX != null && part.sizeY != null && part.sizeZ != null
@@ -60,7 +73,8 @@ export async function resolveQuote(
     massGrams,
     materialId: input.materialId,
     quantity: input.quantity,
-    size,
+    channel: part.source === "generator" ? "catalog" : "custom",
+    colorChangeCount: input.colorConfig?.layerChanges.length ?? 0,
   });
 
   const parcelDimensions = packageDimensions(massGrams, input.quantity, size);
@@ -88,7 +102,10 @@ export async function resolveQuote(
       const cost = posting?.estimated_delivery_cost;
       if (results[0]?.error) return { error: "DELIVERY_UNAVAILABLE" as const };
       if (cost) {
-        deliveryRub = Math.ceil(Number(cost.amount));
+        deliveryRub = Math.max(
+          FLAT_DELIVERY_RUB,
+          Math.ceil(Number(cost.amount)),
+        );
         etaDays = posting?.estimated_delivery_days ?? null;
         estimated = false;
       }

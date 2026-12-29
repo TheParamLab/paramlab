@@ -1,3 +1,5 @@
+import { DELIVERY_MIN_RUB, ORDER_QUANTITY } from "@paramlab/validators";
+
 import {
   MATERIALS,
   type MaterialId,
@@ -39,7 +41,7 @@ export interface DraftPartData {
 }
 
 function resolveMaterial(input?: string | null) {
-  if (!input) return MATERIALS.find((m) => m.id === "petgcf") ?? MATERIALS[0];
+  if (!input) return MATERIALS[0];
   const lower = input.trim().toLowerCase();
   return (
     MATERIALS.find(
@@ -48,9 +50,7 @@ function resolveMaterial(input?: string | null) {
         m.code.toLowerCase() === lower ||
         m.code.replace(/[^a-z0-9]/gi, "").toLowerCase() ===
           lower.replace(/[^a-z0-9]/gi, ""),
-    ) ??
-    MATERIALS.find((m) => m.id === "petgcf") ??
-    MATERIALS[0]
+    ) ?? MATERIALS[0]
   );
 }
 
@@ -122,15 +122,14 @@ export function buildDraftPart(params: {
     typeof params.quantity === "number" &&
     Number.isFinite(params.quantity) &&
     params.quantity >= 1
-      ? Math.min(500, Math.round(params.quantity))
+      ? Math.min(ORDER_QUANTITY.max, Math.round(params.quantity))
       : 1;
 
   const unitMassGrams = estimateMass(part.id, { d1, d2, h }, material.density);
   const pricing = calcPrice({
     massGrams: unitMassGrams,
-    rate: material.rate,
+    materialId: material.id,
     quantity,
-    extras: 0,
   });
 
   const cleanLabelText =
@@ -171,7 +170,7 @@ export function buildDraftPart(params: {
     unitMassGrams,
     totalMassGrams: pricing.totalMass,
     totalPriceRub,
-    deliveryRub: 199,
+    deliveryRub: DELIVERY_MIN_RUB,
     city: params.city,
     savedAt: new Date().toISOString(),
   };

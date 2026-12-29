@@ -8,8 +8,8 @@ import {
   defaultPrintColorConfig,
   deliveryPointParcelProblem,
   getMaterial,
-  MATERIALS,
-  type MaterialId,
+  INSTANT_MATERIALS,
+  type InstantMaterialId,
   normalizeRecipientPhone,
   ORDER_QUANTITY,
   PRINT_LAYER_HEIGHT_MM,
@@ -17,7 +17,7 @@ import {
   packageDimensions,
   partMassFor,
   recipientPhoneSchema,
-  SERIES_QUANTITY,
+  toInstantMaterialId,
 } from "@paramlab/validators";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -118,13 +118,15 @@ export function CheckoutExperience({
   initialQuantity,
 }: {
   part: Part;
-  initialMaterialId?: MaterialId;
+  initialMaterialId?: InstantMaterialId;
   initialQuantity?: number;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [materialId, setMaterialId] = useState<MaterialId>(
-    initialMaterialId ?? part.lastOrder?.materialId ?? part.materialId,
+  const [materialId, setMaterialId] = useState<InstantMaterialId>(() =>
+    toInstantMaterialId(
+      initialMaterialId ?? part.lastOrder?.materialId ?? part.materialId,
+    ),
   );
   const [quantity, setQuantity] = useState(() =>
     clampQuantity(initialQuantity ?? part.lastOrder?.quantity ?? 1),
@@ -164,7 +166,8 @@ export function CheckoutExperience({
     massGrams,
     materialId,
     quantity,
-    size,
+    channel: part.source === "generator" ? "catalog" : "custom",
+    colorChangeCount: colorConfigValid ? colorConfig.layerChanges.length : 0,
   });
   const parcelDimensions = packageDimensions(massGrams, quantity, size);
   const pointParcelProblem = point
@@ -200,7 +203,10 @@ export function CheckoutExperience({
         }
       : null;
   const quoteInput = checkoutInput
-    ? { ...checkoutInput, colorConfig: null }
+    ? {
+        ...checkoutInput,
+        colorConfig: colorConfigValid ? colorConfig : null,
+      }
     : null;
   const orderInput =
     checkoutInput && colorConfigValid
@@ -273,10 +279,10 @@ export function CheckoutExperience({
     (steps.filter((step) => step.done).length / steps.length) * 100;
   const material = getMaterial(materialId);
   const quantityHint = price.series
-    ? "Применена скидка за серию −20%"
+    ? `Серия · ≈ ${formatRub(price.perPiece)}/шт.`
     : price.smallPart
-      ? "Входной тариф для компактной детали"
-      : `От ${SERIES_QUANTITY} шт. — скидка 20%`;
+      ? "Входной тариф · скидка на следующие детали от 2 шт."
+      : "Скидка на следующие детали от 2 шт.";
 
   return (
     <div className="flex flex-col gap-5">
@@ -411,7 +417,7 @@ export function CheckoutExperience({
                   </span>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {MATERIALS.map((item) => {
+                  {INSTANT_MATERIALS.map((item) => {
                     const active = item.id === materialId;
                     return (
                       <button
@@ -495,7 +501,7 @@ export function CheckoutExperience({
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {[1, 10, 25, 50].map((preset) => (
+                    {[1, 10, 20, 30].map((preset) => (
                       <button
                         key={preset}
                         type="button"
@@ -763,9 +769,19 @@ export function CheckoutExperience({
                   Печать · {material.code} · {formatNumber(quantity)} шт.
                 </span>
                 <span className="font-mono font-medium">
-                  {formatRub(price.total)}
+                  {formatRub(price.baseTotal)}
                 </span>
               </div>
+              {price.optionsRub > 0 && (
+                <div className="flex justify-between gap-4 text-sm">
+                  <span className="text-muted-foreground">
+                    Смена цвета · {colorConfig.layerChanges.length} переход(а)
+                  </span>
+                  <span className="font-mono font-medium">
+                    {formatRub(price.optionsRub)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between gap-4 text-sm">
                 <span className="text-muted-foreground">
                   Доставка

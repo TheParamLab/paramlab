@@ -1,3 +1,10 @@
+import {
+  DELIVERY_MIN_RUB,
+  INSTANT_MATERIALS,
+  type InstantMaterialId,
+} from "@paramlab/validators";
+
+export const MATERIALS = INSTANT_MATERIALS;
 export const SITE_URL = "https://paramlab.ru";
 
 export const NAV_LINKS = [
@@ -10,91 +17,8 @@ export const NAV_LINKS = [
   { href: "#faq", label: "Вопросы" },
 ] as const;
 
-export interface Material {
-  id: string;
-  title: string;
-  code: string;
-  temp: string;
-  description: string;
-  /** Тариф, ₽ за грамм. */
-  rate: number;
-  /** Плотность, г/см³ — для оценки массы детали из генератора. */
-  density: number;
-  /** Карбоновый пластик: матовая текстура с углеволокном. */
-  carbon?: boolean;
-  /** Основной цвет детали на 3D CAD-вьюпорте. */
-  color: string;
-  /** Вторичный оттенок граней для глубины 3D-шейдинга. */
-  shade: string;
-  /** Акцент блика / ребер материала. */
-  specular: string;
-  /** Индекс прочности (МПа, для сравнения в Bento-сетке). */
-  strengthMpa: number;
-  /** Максимальная рабочая температура (°C). */
-  maxTempC: number;
-}
-
-export const MATERIALS = [
-  {
-    id: "petg",
-    title: "Базовый конструкционный",
-    code: "PETG",
-    temp: "до 75 °C",
-    description: "Корпуса приборов, кронштейны, технические крепления",
-    rate: 18,
-    density: 1.27,
-    color: "#384152",
-    shade: "#232936",
-    specular: "#64748B",
-    strengthMpa: 52,
-    maxTempC: 75,
-  },
-  {
-    id: "abs",
-    title: "Термостойкий технический",
-    code: "ABS",
-    temp: "до 105 °C",
-    description: "Автомобильные узлы, кожухи станков, работа под нагрузкой",
-    rate: 23,
-    density: 1.05,
-    color: "#2E3A46",
-    shade: "#1D252E",
-    specular: "#52667A",
-    strengthMpa: 64,
-    maxTempC: 105,
-  },
-  {
-    id: "pa12",
-    title: "Инженерный полиамид",
-    code: "PA12 Nylon",
-    temp: "до 135 °C",
-    description: "Шестерни, силовые втулки скольжения, износостойкие узлы",
-    rate: 32,
-    density: 1.02,
-    color: "#434957",
-    shade: "#2A2E38",
-    specular: "#8B95A8",
-    strengthMpa: 78,
-    maxTempC: 135,
-  },
-  {
-    id: "petgcf",
-    title: "Угленаполненный композит",
-    code: "PETG-CF",
-    temp: "до 115 °C",
-    description: "Матрица с рубленым углеволокном (15% CF), высокая жесткость",
-    rate: 36,
-    density: 1.32,
-    carbon: true,
-    color: "#1E222B",
-    shade: "#12151B",
-    specular: "#485164",
-    strengthMpa: 88,
-    maxTempC: 115,
-  },
-] as const satisfies readonly Material[];
-
-export type MaterialId = (typeof MATERIALS)[number]["id"];
+export type Material = (typeof MATERIALS)[number];
+export type MaterialId = InstantMaterialId;
 
 export type DimensionKey = "d1" | "d2" | "h";
 export type Dimensions = Record<DimensionKey, number>;
@@ -981,7 +905,7 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
     title: "Цилиндрическая шестерня со шпоночным пазом",
     description:
       "Эвольвентный профиль зуба α=20°, усиленная ступица и точная посадка на вал без люфта.",
-    materialCode: "PA12 Nylon",
+    materialCode: "PA12 / PA",
     presetDimensions: { d1: 76, d2: 20, h: 24 },
     params: [
       { code: "D", name: "Делительный Ø", value: "28–160 мм" },
@@ -1013,7 +937,7 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
     title: "Силовая втулка с опорным фланцем и фаской",
     description:
       "Замена бронзовых и капролоновых втулок для станков, рулевых реек и шарниров.",
-    materialCode: "PA12 Nylon",
+    materialCode: "PA12 / PA",
     presetDimensions: { d1: 58, d2: 32, h: 50 },
     params: [
       { code: "D", name: "Наружный Ø", value: "20–160 мм" },
@@ -1029,7 +953,7 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
     title: "Конусный переходник воздуховодов и патрубков",
     description:
       "Плавный аэродинамический переход между разными диаметрами труб и пылесосов.",
-    materialCode: "ABS",
+    materialCode: "ABS / ASA",
     presetDimensions: { d1: 75, d2: 45, h: 68 },
     params: [
       { code: "D", name: "Диаметры D1 / D2", value: "18–200 мм" },
@@ -1094,7 +1018,7 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
     title: "Дистанционная втулка-проставка без буртика",
     description:
       "Плоскопараллельная шайба и распорная втулка на вал для точной выставки осевых зазоров.",
-    materialCode: "PA12 Nylon",
+    materialCode: "PA12 / PA",
     presetDimensions: { d1: 45, d2: 22, h: 18 },
     params: [
       { code: "D", name: "Наружный Ø", value: "16–160 мм" },
@@ -1110,7 +1034,7 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
     title: "Шкив приводного ремня с боковыми ребордами",
     description:
       "Приводной шкив с удерживающими фланцами и точной посадкой на вал шагового или коллекторного двигателя.",
-    materialCode: "PA12 Nylon",
+    materialCode: "PA12 / PA",
     presetDimensions: { d1: 64, d2: 16, h: 28 },
     params: [
       { code: "D", name: "Рабочий Ø", value: "28–150 мм" },
@@ -1126,7 +1050,7 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
     title: "Герметичная распределительная коробка IP65",
     description:
       "Клеммный бокс с утолщенным периметром под уплотнение и боковыми монтажными фланцами.",
-    materialCode: "ABS",
+    materialCode: "ABS / ASA",
     presetDimensions: { d1: 120, d2: 90, h: 55 },
     params: [
       { code: "L", name: "Длина коробки", value: "50–220 мм" },
@@ -1142,7 +1066,7 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
     title: "Врезной фланцевый патрубок для шланга",
     description:
       "Круглый штуцер с опорной монтажной плитой для подключения воздуховодов к кожухам станков.",
-    materialCode: "ABS",
+    materialCode: "ABS / ASA",
     presetDimensions: { d1: 90, d2: 50, h: 55 },
     params: [
       { code: "D1", name: "Фланец плиты", value: "45–200 мм" },
@@ -1188,10 +1112,10 @@ export const PRODUCTION_CYCLE = [
   {
     step: "03",
     code: "STEP_03 // PRINT_DISPATCH",
-    metric: "24–48 ч",
+    metric: "слот в заказе",
     title: "Забрал готовую деталь",
     description:
-      "Печать в термокамере с точностью 0.1 мм, ОТК со штангенциркулем и отправка в ближайший ПВЗ Ozon по всей России.",
+      "Печать в термокамере, ОТК со штангенциркулем и отправка в ближайший ПВЗ Ozon. Для одиночных деталей обычно 12–48 часов, срок серии рассчитываем по объему.",
   },
 ] as const;
 
@@ -1205,7 +1129,7 @@ export const FAQ = [
     question:
       "Какой пластик выбрать, если деталь работает под нагрузкой или при высокой температуре?",
     answer:
-      "Для шестерен, втулок скольжения и деталей с трением выбирайте PA12 Nylon (до 135 °C) — он обладает низким коэффициентом трения и высокой усталостной прочностью. Для жестких корпусов и кронштейнов без усадки идеален PETG-CF с углеволокном. ABS подходит для кожухов и автокомпонентов (до 105 °C), а базовый PETG — для приборных корпусов и креплений в помещении.",
+      "Для шестерен, втулок скольжения и деталей с трением выбирайте PA12 / PA (до 135 °C) — он обладает низким коэффициентом трения и высокой усталостной прочностью. Для жестких корпусов и кронштейнов без усадки идеален PETG-CF с углеволокном. ABS / ASA подходит для кожухов и автокомпонентов (до 105 °C), а базовый PETG — для приборных корпусов и креплений в помещении. TPU, PC и PA-CF доступны по запросу после проверки производственного окна.",
   },
   {
     question: "Насколько точно соблюдаются размеры напечатанной детали?",
@@ -1219,12 +1143,11 @@ export const FAQ = [
   },
   {
     question: "Как быстро заказ приедет в ПВЗ Ozon?",
-    answer:
-      "Производство занимает от 12 до 36 часов в зависимости от объема партии. Сразу после печати и проверки ОТК заказ передается в логистику Ozon — доставка в большинство городов РФ занимает 2–4 дня от 199 ₽.",
+    answer: `Одиночные детали и небольшие партии обычно изготавливаются за 12–48 часов; срок серии зависит от объема и подтверждается при оформлении. Сразу после печати и проверки ОТК заказ передается в логистику Ozon — доставка в большинство городов РФ занимает 2–4 дня от ${DELIVERY_MIN_RUB} ₽.`,
   },
   {
     question: "Работаете ли вы с юридическими лицами и серийными партиями?",
     answer:
-      "Да. При заказе от 10 одинаковых деталей автоматически применяется серийный коэффициент (−20%). Выставляем счета для ИП и ООО, передаем закрывающие документы (УПД) через ЭДО.",
+      "Да. Серийная скидка применяется прогрессивно: следующие детали дешевле первой — до −15% при партии от 10 штук в онлайн-заказе. Онлайн доступно до 30 одинаковых деталей; большие серии рассчитаем индивидуально с честным производственным слотом. Выставляем счета для ИП и ООО, передаем закрывающие документы (УПД) через ЭДО.",
   },
 ] as const;

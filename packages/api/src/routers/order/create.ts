@@ -4,7 +4,6 @@ import { eq, Order, OrderEvent, OrderItem, sql } from "@paramlab/db";
 import {
   createOrderSchema,
   normalizeRecipientPhone,
-  PRINT_LAYER_HEIGHT_MM,
 } from "@paramlab/validators";
 import { z } from "zod";
 
@@ -63,22 +62,13 @@ export const create = protectedProcedure
     if (resolved.error === "DELIVERY_UNAVAILABLE") {
       throw errors.DELIVERY_UNAVAILABLE();
     }
+    if (resolved.error === "INVALID_COLOR_CONFIG") {
+      throw errors.INVALID_COLOR_CONFIG();
+    }
     if (resolved.error) throw errors.NOT_FOUND();
 
     const { part, point, massGrams, printRub, deliveryRub, payableRub } =
       resolved;
-
-    if (part.sizeZ != null && input.colorConfig) {
-      const maxLayer = Math.max(
-        1,
-        Math.ceil(part.sizeZ / PRINT_LAYER_HEIGHT_MM),
-      );
-      if (
-        input.colorConfig.layerChanges.some((change) => change.layer > maxLayer)
-      ) {
-        throw errors.INVALID_COLOR_CONFIG();
-      }
-    }
 
     // Платеж создается до записи заказа; повтор с тем же checkoutId
     // передает тот же ключ идемпотентности YooKassa.

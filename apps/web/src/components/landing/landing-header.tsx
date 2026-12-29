@@ -55,7 +55,7 @@ export function LandingHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-lab-border bg-lab-bg/90 text-lab-text backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto flex h-16 max-w-360 items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
         <Logo compact />
 
         <nav
@@ -109,7 +109,7 @@ export function LandingHeader() {
         >
           <nav
             aria-label="Разделы страницы"
-            className="mx-auto grid max-w-[1440px] gap-1 px-4 py-3 sm:grid-cols-2 sm:px-6"
+            className="mx-auto grid max-w-360 gap-1 px-4 py-3 sm:grid-cols-2 sm:px-6"
           >
             {NAV_LINKS.map((link) => (
               <a

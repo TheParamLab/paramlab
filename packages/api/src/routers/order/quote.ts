@@ -15,6 +15,9 @@ export const quote = protectedProcedure
     DELIVERY_UNAVAILABLE: {
       message: "Доставка в этот пункт недоступна, выберите другой",
     },
+    INVALID_COLOR_CONFIG: {
+      message: "Смена цвета выходит за высоту модели",
+    },
   })
   .input(createOrderSchema)
   .handler(async ({ context, input, errors }) => {
@@ -24,6 +27,9 @@ export const quote = protectedProcedure
     });
     if (resolved.error === "DELIVERY_UNAVAILABLE") {
       throw errors.DELIVERY_UNAVAILABLE();
+    }
+    if (resolved.error === "INVALID_COLOR_CONFIG") {
+      throw errors.INVALID_COLOR_CONFIG();
     }
     if (resolved.error) throw errors.NOT_FOUND();
 
