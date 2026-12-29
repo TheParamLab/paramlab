@@ -384,6 +384,48 @@ describe("order", () => {
     });
   });
 
+  it("validates color change layers against a known part height", async () => {
+    const session = await createSession(api.db);
+    const flat = await createPart(session, "flat.step", [40, 40, 1]);
+    await api.db.update(Part).set({ sizeZ: 0 }).where(eq(Part.id, flat.id));
+
+    await expect(
+      call(
+        orderRouter.create,
+        checkout({
+          partId: flat.id,
+          materialId: "petg",
+          quantity: 1,
+          colorConfig: {
+            baseColor: "black" as const,
+            layerChanges: [{ layer: 2, color: "orange" as const }],
+          },
+        }),
+        { context: api.context(session) },
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_COLOR_CONFIG" });
+
+    const unknownHeight = await createPart(session, "unknown.step");
+    await api.db
+      .update(Part)
+      .set({ sizeZ: null })
+      .where(eq(Part.id, unknownHeight.id));
+    const order = await call(
+      orderRouter.create,
+      checkout({
+        partId: unknownHeight.id,
+        materialId: "petg",
+        quantity: 1,
+        colorConfig: {
+          baseColor: "black" as const,
+          layerChanges: [{ layer: 20_000, color: "orange" as const }],
+        },
+      }),
+      { context: api.context(session) },
+    );
+    expect(order.id).toBeString();
+  });
+
   it("reuses the order and payment for a checkout retry", async () => {
     const session = await createSession(api.db);
     const part = await createPart(session);

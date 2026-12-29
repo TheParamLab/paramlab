@@ -22,7 +22,7 @@ export function PrintColorEditor({
   heightMm: number | null;
 }) {
   const maxLayer =
-    heightMm != null && heightMm > 0
+    heightMm != null
       ? Math.max(1, Math.ceil(heightMm / PRINT_LAYER_HEIGHT_MM))
       : 1000;
   const changes = sortedLayerChanges(value);

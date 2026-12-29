@@ -355,10 +355,10 @@ export function CheckoutExperience({
                   mesh={model.mesh}
                   colorConfig={colorConfig}
                   label={`3D-модель детали «${part.name}»`}
-                  className="aspect-[16/10] border bg-muted"
+                  className="aspect-16/10 border bg-muted"
                 />
               ) : model.status === "loading" ? (
-                <div className="flex aspect-[16/10] items-center justify-center gap-2 rounded-lg border bg-muted/45 text-sm text-muted-foreground">
+                <div className="flex aspect-16/10 items-center justify-center gap-2 rounded-lg border bg-muted/45 text-sm text-muted-foreground">
                   <Spinner className="size-4" /> Загружаем 3D-модель…
                 </div>
               ) : null}

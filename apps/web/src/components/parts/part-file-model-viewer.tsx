@@ -39,7 +39,7 @@ export function PartFileModelViewer({
   return (
     <div
       className={cn(
-        "flex aspect-[4/3] items-center justify-center rounded-lg bg-muted text-muted-foreground",
+        "flex aspect-4/3 items-center justify-center rounded-lg bg-muted text-muted-foreground",
         className,
       )}
     >

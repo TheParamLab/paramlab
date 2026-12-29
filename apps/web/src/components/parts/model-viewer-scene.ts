@@ -1,17 +1,33 @@
+import { MAX_LAYER_COLOR_CHANGES } from "@paramlab/validators";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
+import {
+  meshPrintHeights,
+  type PrintColorShaderConfig,
+} from "~/lib/model-colors";
 import type { ModelMesh } from "~/lib/model-mesh";
 
 export interface ModelViewerHandle {
-  setColors(colors: Float32Array): void;
+  setPrintColors(config: PrintColorShaderConfig | null): void;
   reset(): void;
 }
+
+const printColorCases = Array.from(
+  { length: MAX_LAYER_COLOR_CHANGES },
+  (
+    _,
+    index,
+  ) => `if (${index} < printChangeCount && vPrintHeight >= printChangeHeights[${index}]) {
+  printColor = printChangeColors[${index}];
+}`,
+).join("\n");
 
 export function createModelViewer(
   canvas: HTMLCanvasElement,
   mesh: ModelMesh,
   initialColors: Float32Array,
+  initialPrintColors: PrintColorShaderConfig | null,
   signal: AbortSignal,
 ): ModelViewerHandle {
   const renderer = new T.WebGLRenderer({
@@ -50,7 +66,51 @@ export function createModelViewer(
   );
   colorAttribute.array.set(initialColors);
   geometry.setAttribute("color", colorAttribute);
+  geometry.setAttribute(
+    "printHeight",
+    new T.BufferAttribute(meshPrintHeights(mesh), 1),
+  );
   geometry.computeVertexNormals();
+
+  const changeHeights = Array.from(
+    { length: MAX_LAYER_COLOR_CHANGES },
+    () => 0,
+  );
+  const changeColors = Array.from(
+    { length: MAX_LAYER_COLOR_CHANGES },
+    () => new T.Vector3(),
+  );
+  const printUniforms = {
+    printColorEnabled: { value: 0 },
+    printBaseColor: { value: new T.Vector3() },
+    printChangeCount: { value: 0 },
+    printChangeHeights: { value: changeHeights },
+    printChangeColors: { value: changeColors },
+  };
+
+  function applyPrintColors(config: PrintColorShaderConfig | null) {
+    printUniforms.printColorEnabled.value = config ? 1 : 0;
+    printUniforms.printChangeCount.value = Math.min(
+      config?.changes.length ?? 0,
+      MAX_LAYER_COLOR_CHANGES,
+    );
+    if (!config) return;
+    printUniforms.printBaseColor.value.set(
+      config.baseRgb[0],
+      config.baseRgb[1],
+      config.baseRgb[2],
+    );
+    for (let index = 0; index < MAX_LAYER_COLOR_CHANGES; index++) {
+      const change = config.changes[index];
+      changeHeights[index] = change?.height ?? 0;
+      changeColors[index]?.set(
+        change?.rgb[0] ?? 0,
+        change?.rgb[1] ?? 0,
+        change?.rgb[2] ?? 0,
+      );
+    }
+  }
+  applyPrintColors(initialPrintColors);
 
   const material = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -58,6 +118,41 @@ export function createModelViewer(
     metalness: 0.03,
     side: T.DoubleSide,
   });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, printUniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <color_pars_vertex>",
+        `#include <color_pars_vertex>
+attribute float printHeight;
+varying float vPrintHeight;`,
+      )
+      .replace(
+        "#include <color_vertex>",
+        `#include <color_vertex>
+vPrintHeight = printHeight;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <color_pars_fragment>",
+        `#include <color_pars_fragment>
+uniform float printColorEnabled;
+uniform vec3 printBaseColor;
+uniform int printChangeCount;
+uniform float printChangeHeights[${MAX_LAYER_COLOR_CHANGES}];
+uniform vec3 printChangeColors[${MAX_LAYER_COLOR_CHANGES}];
+varying float vPrintHeight;`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+if (printColorEnabled > 0.5) {
+  vec3 printColor = printBaseColor;
+  ${printColorCases}
+  diffuseColor.rgb = printColor;
+}`,
+      );
+  };
   const model = new T.Mesh(geometry, material);
   scene.add(model);
 
@@ -124,10 +219,9 @@ export function createModelViewer(
   if (signal.aborted) dispose();
 
   return {
-    setColors(colors) {
-      if (colors.length !== colorAttribute.array.length || disposed) return;
-      colorAttribute.array.set(colors);
-      colorAttribute.needsUpdate = true;
+    setPrintColors(config) {
+      if (disposed) return;
+      applyPrintColors(config);
     },
     reset() {
       if (disposed) return;

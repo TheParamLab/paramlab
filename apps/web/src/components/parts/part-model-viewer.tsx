@@ -5,7 +5,7 @@ import type { PrintColorConfig } from "@paramlab/validators";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { meshDisplayColors } from "~/lib/model-colors";
+import { meshBaseColors, printColorShaderConfig } from "~/lib/model-colors";
 import type { ModelMesh } from "~/lib/model-mesh";
 import type { ModelViewerHandle } from "./model-viewer-scene";
 
@@ -29,8 +29,8 @@ export function PartModelViewer({
 
   useEffect(() => {
     colorConfigRef.current = colorConfig;
-    viewer.current?.setColors(meshDisplayColors(mesh, colorConfig));
-  }, [mesh, colorConfig]);
+    viewer.current?.setPrintColors(printColorShaderConfig(colorConfig));
+  }, [colorConfig]);
 
   useEffect(() => {
     const element = canvas.current;
@@ -42,7 +42,8 @@ export function PartModelViewer({
         createModelViewer(
           element,
           mesh,
-          meshDisplayColors(mesh, colorConfigRef.current),
+          meshBaseColors(mesh),
+          printColorShaderConfig(colorConfigRef.current),
           controller.signal,
         ),
       )
@@ -63,7 +64,7 @@ export function PartModelViewer({
   return (
     <div
       className={cn(
-        "relative aspect-[4/3] overflow-hidden rounded-lg bg-[radial-gradient(ellipse_at_center,var(--color-muted),var(--color-background)_78%)]",
+        "relative aspect-4/3 overflow-hidden rounded-lg bg-[radial-gradient(ellipse_at_center,var(--color-muted),var(--color-background)_78%)]",
         className,
       )}
     >

@@ -14,6 +14,8 @@ export interface ModelMesh extends StlMesh {
 }
 
 const MAX_MODEL_TRIANGLES = 1_000_000;
+const MAX_3MF_ARCHIVE_ENTRIES = 128;
+const MAX_3MF_UNCOMPRESSED_BYTES = STL_PARSE_MAX_BYTES * 4;
 const DEFAULT_COLOR = [0.62, 0.65, 0.7] as const;
 
 export async function parseModelFile(file: File): Promise<ModelMesh | null> {
@@ -44,7 +46,10 @@ export async function parseModelBuffer(
 
 function parse3mf(buffer: ArrayBuffer): ModelMesh | null {
   try {
-    const unitScale = read3mfUnitScale(buffer);
+    const data = new Uint8Array(buffer);
+    const archive = inspect3mfArchive(data);
+    if (!archive) return null;
+    const unitScale = read3mfUnitScale(data, archive);
     const group = new ThreeMFLoader().parse(buffer);
     group.updateMatrixWorld(true);
 
@@ -174,13 +179,45 @@ function vertexColor(
   return DEFAULT_COLOR;
 }
 
-function read3mfUnitScale(buffer: ArrayBuffer) {
+function inspect3mfArchive(data: Uint8Array) {
   try {
-    const files = unzipSync(new Uint8Array(buffer));
-    const modelName = Object.keys(files).find((name) =>
-      /^3D\/[^/]*\.model$/i.test(name),
-    );
-    const modelFile = modelName ? files[modelName] : null;
+    const entries: { name: string; originalSize: number }[] = [];
+    let uncompressedBytes = 0;
+    unzipSync(data, {
+      filter(file) {
+        entries.push({
+          name: file.name,
+          originalSize: file.originalSize,
+        });
+        uncompressedBytes += file.originalSize;
+        if (
+          entries.length > MAX_3MF_ARCHIVE_ENTRIES ||
+          uncompressedBytes > MAX_3MF_UNCOMPRESSED_BYTES
+        ) {
+          throw new Error("3MF archive budget exceeded");
+        }
+        return false;
+      },
+    });
+    return entries;
+  } catch {
+    return null;
+  }
+}
+
+function read3mfUnitScale(
+  data: Uint8Array,
+  archive: { name: string; originalSize: number }[],
+) {
+  try {
+    const modelName = archive.find((entry) =>
+      /^3D\/[^/]*\.model$/i.test(entry.name),
+    )?.name;
+    if (!modelName) return 1;
+    const files = unzipSync(data, {
+      filter: (file) => file.name === modelName,
+    });
+    const modelFile = files[modelName];
     if (!modelFile) return 1;
     const xml = new DOMParser().parseFromString(
       strFromU8(modelFile),

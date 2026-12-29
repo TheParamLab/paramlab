@@ -14,6 +14,11 @@ import {
   AlertDialogTrigger,
   Badge,
   Button,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
   toast,
 } from "@paramlab/ui";
 import {
@@ -25,7 +30,7 @@ import {
   SERIES_QUANTITY,
 } from "@paramlab/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Minus, Plus, Repeat, Trash2 } from "lucide-react";
+import { FileBox, Minus, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -45,6 +50,7 @@ export function PartCard({ part }: { part: Part }) {
     part.lastOrder?.materialId ?? part.materialId,
   );
   const [quantity, setQuantity] = useState(part.lastOrder?.quantity ?? 1);
+  const [viewerOpen, setViewerOpen] = useState(false);
   const checkoutHref = paths.checkout.byId(part.id, { materialId, quantity });
 
   // Масса зависит от плотности пластика — как и на сервере при оформлении.
@@ -78,7 +84,7 @@ export function PartCard({ part }: { part: Part }) {
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border bg-card">
-      <div className="relative flex aspect-[4/3] items-center justify-center bg-muted">
+      <div className="relative flex aspect-4/3 items-center justify-center bg-muted">
         {part.previewUrl ? (
           // biome-ignore lint/performance/noImgElement: presigned-ссылка S3
           <img
@@ -88,11 +94,15 @@ export function PartCard({ part }: { part: Part }) {
             className="size-full object-contain p-3"
           />
         ) : (
-          <PartFileModelViewer
-            part={part}
-            label={`3D-модель детали «${part.name}»`}
-            className="size-full rounded-none"
-          />
+          <button
+            type="button"
+            aria-label={`Открыть 3D-модель детали «${part.name}»`}
+            onClick={() => setViewerOpen(true)}
+            className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+          >
+            <FileBox className="size-10" />
+            <span className="text-xs font-medium">Открыть 3D-модель</span>
+          </button>
         )}
         <Badge
           variant="outline"
@@ -226,6 +236,25 @@ export function PartCard({ part }: { part: Part }) {
           </div>
         </div>
       </div>
+
+      <Sheet open={viewerOpen} onOpenChange={setViewerOpen}>
+        <SheetContent className="w-full sm:max-w-2xl">
+          <SheetHeader>
+            <SheetTitle>{part.name}</SheetTitle>
+            <SheetDescription>
+              Интерактивный просмотр исходной модели.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-4">
+            {viewerOpen && (
+              <PartFileModelViewer
+                part={part}
+                label={`3D-модель детали «${part.name}»`}
+              />
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </article>
   );
 }

@@ -104,7 +104,12 @@ export async function renderStlPreview(
             (mesh.colors?.[base + 6 + channel] ?? 0.7)) /
           3;
         const intensity = Math.max(0.22, Math.min(1, face.shade));
-        return Math.round(Math.min(1, value * intensity + 0.04) * 255);
+        const linear = Math.max(0, Math.min(1, value * intensity + 0.04));
+        const srgb =
+          linear <= 0.0031308
+            ? linear * 12.92
+            : 1.055 * linear ** (1 / 2.4) - 0.055;
+        return Math.round(srgb * 255);
       });
       color = `rgb(${rgb[0]} ${rgb[1]} ${rgb[2]})`;
     } else {
