@@ -8,5 +8,6 @@ export * from "./login";
 export * from "./order";
 export * from "./otp";
 export * from "./password";
+export * from "./print-colors";
 export * from "./profile";
 export * from "./stl";

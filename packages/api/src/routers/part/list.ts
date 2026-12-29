@@ -22,6 +22,7 @@ export const list = protectedProcedure.handler(async ({ context }) => {
         partId: OrderItem.partId,
         quantity: OrderItem.quantity,
         materialId: OrderItem.materialId,
+        colorConfig: OrderItem.colorConfig,
       })
       .from(OrderItem)
       .innerJoin(Order, eq(OrderItem.orderId, Order.id))
@@ -38,15 +39,20 @@ export const list = protectedProcedure.handler(async ({ context }) => {
   }
 
   return Promise.all(
-    parts.map(async ({ fileKey: _fileKey, previewKey, ...part }) => {
+    parts.map(async ({ fileKey, previewKey, ...part }) => {
       const last = lastOrders.get(part.id);
       return {
         ...part,
+        fileUrl: await context.storage.downloadUrl(fileKey),
         previewUrl: previewKey
           ? await context.storage.downloadUrl(previewKey)
           : null,
         lastOrder: last
-          ? { quantity: last.quantity, materialId: last.materialId }
+          ? {
+              quantity: last.quantity,
+              materialId: last.materialId,
+              colorConfig: last.colorConfig,
+            }
           : null,
       };
     }),

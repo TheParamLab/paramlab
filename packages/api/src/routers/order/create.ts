@@ -124,6 +124,11 @@ export const create = protectedProcedure
               materialId: sql<
                 typeof input.materialId
               >`${input.materialId}::text`.as("material_id"),
+              colorConfig: sql<
+                typeof input.colorConfig
+              >`${input.colorConfig ? JSON.stringify(input.colorConfig) : null}::jsonb`.as(
+                "color_config",
+              ),
               quantity: sql<number>`${input.quantity}::int`.as("quantity"),
               massGrams: sql<number>`${massGrams}::int`.as("mass_grams"),
               priceRub: sql<number>`${printRub}::int`.as("price_rub"),

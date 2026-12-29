@@ -3,10 +3,12 @@
 import type { RouterOutputs } from "@paramlab/api";
 import { Button, cn, toast } from "@paramlab/ui";
 import {
+  getFilamentColor,
   getMaterial,
   ORDER_STAGES,
   ORDER_STATUS_LABELS,
   type OrderStatus,
+  sortedLayerChanges,
 } from "@paramlab/validators";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
@@ -276,6 +278,38 @@ export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
                 {getMaterial(item.materialId).code} ·{" "}
                 {formatNumber(item.massGrams * item.quantity)} г
               </p>
+              {item.colorConfig && (
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <span
+                      aria-hidden
+                      className="size-2.5 rounded-full border border-black/15"
+                      style={{
+                        backgroundColor: getFilamentColor(
+                          item.colorConfig.baseColor,
+                        ).hex,
+                      }}
+                    />
+                    {getFilamentColor(item.colorConfig.baseColor).name}
+                  </span>
+                  {sortedLayerChanges(item.colorConfig).map((change) => (
+                    <span
+                      key={change.layer}
+                      className="inline-flex items-center gap-1"
+                    >
+                      → слой {change.layer}:{" "}
+                      <span
+                        aria-hidden
+                        className="size-2.5 rounded-full border border-black/15"
+                        style={{
+                          backgroundColor: getFilamentColor(change.color).hex,
+                        }}
+                      />
+                      {getFilamentColor(change.color).name}
+                    </span>
+                  ))}
+                </p>
+              )}
             </li>
           ))}
         </ul>

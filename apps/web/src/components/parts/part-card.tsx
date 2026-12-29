@@ -25,13 +25,14 @@ import {
   SERIES_QUANTITY,
 } from "@paramlab/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FileBox, Minus, Plus, Repeat, Trash2 } from "lucide-react";
+import { Minus, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { formatNumber, formatRub } from "~/lib/format";
 import { orpc } from "~/orpc/react";
 import { MaterialSelect } from "./material-select";
+import { PartFileModelViewer } from "./part-file-model-viewer";
 
 type Part = RouterOutputs["part"]["list"][number];
 
@@ -87,7 +88,11 @@ export function PartCard({ part }: { part: Part }) {
             className="size-full object-contain p-3"
           />
         ) : (
-          <FileBox className="size-10 text-muted-foreground" />
+          <PartFileModelViewer
+            part={part}
+            label={`3D-модель детали «${part.name}»`}
+            className="size-full rounded-none"
+          />
         )}
         <Badge
           variant="outline"
