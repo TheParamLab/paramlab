@@ -1,4 +1,8 @@
-import type { MaterialId, PartFormat } from "@paramlab/validators";
+import type {
+  MaterialId,
+  PartFormat,
+  PrintColorConfig,
+} from "@paramlab/validators";
 import { sql } from "drizzle-orm";
 import { index, pgTable } from "drizzle-orm/pg-core";
 
@@ -35,6 +39,8 @@ export const Part = pgTable(
     massGrams: t.integer().notNull(),
     /** Материал по умолчанию для новых заказов. */
     materialId: t.text().$type<MaterialId>().notNull(),
+    /** Цвета печати по умолчанию: подставляются в оформление нового заказа. */
+    colorConfig: t.jsonb().$type<PrintColorConfig>(),
     /** Параметры генератора (тип детали и размеры) для source = generator. */
     generatorParams: t.jsonb().$type<Record<string, unknown>>(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),

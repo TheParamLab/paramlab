@@ -306,6 +306,22 @@ describe("order input limits", () => {
     ).toBe(false);
   });
 
+  test("defaults the comment to null and caps its length", () => {
+    const parsed = createOrderSchema.safeParse(validOrder);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.comment).toBeNull();
+    expect(
+      createOrderSchema.safeParse({ ...validOrder, comment: "а".repeat(1000) })
+        .success,
+    ).toBe(true);
+    expect(
+      createOrderSchema.safeParse({
+        ...validOrder,
+        comment: "а".repeat(1001),
+      }).success,
+    ).toBe(false);
+  });
+
   test("accepts the complete QIDI Plus5 material lineup in checkout", () => {
     const qidiPlus5Materials = [
       "pla",

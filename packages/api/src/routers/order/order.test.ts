@@ -334,6 +334,61 @@ describe("part", () => {
       call(partRouter.delete, { id: part.id }, { context: api.context(other) }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
+
+  it("stores default print colors and validates them against the height", async () => {
+    const session = await createSession(api.db);
+    const other = await createSession(api.db);
+    // Высота 25 мм при слое 0,2 мм — 125 слоев.
+    const part = await createPart(session);
+
+    const colorConfig = {
+      baseColor: "black" as const,
+      layerChanges: [{ layer: 100, color: "white" as const }],
+    };
+    const updated = await call(
+      partRouter.update,
+      { id: part.id, colorConfig },
+      { context: api.context(session) },
+    );
+    expect(updated.colorConfig).toEqual(colorConfig);
+
+    const listed = await call(partRouter.list, undefined, {
+      context: api.context(session),
+    });
+    expect(listed[0]?.colorConfig).toEqual(colorConfig);
+
+    // Смена за пределами высоты модели отклоняется, как и при оформлении.
+    await expect(
+      call(
+        partRouter.update,
+        {
+          id: part.id,
+          colorConfig: {
+            baseColor: "black" as const,
+            layerChanges: [{ layer: 126, color: "white" as const }],
+          },
+        },
+        { context: api.context(session) },
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_COLOR_CONFIG" });
+
+    // Чужую деталь настроить нельзя.
+    await expect(
+      call(
+        partRouter.update,
+        { id: part.id, colorConfig: null },
+        { context: api.context(other) },
+      ),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    // null сбрасывает цвета к выбору при оформлении.
+    const cleared = await call(
+      partRouter.update,
+      { id: part.id, colorConfig: null },
+      { context: api.context(session) },
+    );
+    expect(cleared.colorConfig).toBeNull();
+  });
 });
 
 describe("order", () => {
@@ -385,6 +440,44 @@ describe("order", () => {
       materialId: "petg",
       colorConfig,
     });
+  });
+
+  it("keeps the customer comment on the order", async () => {
+    const session = await createSession(api.db);
+    const part = await createPart(session);
+
+    const order = await call(
+      orderRouter.create,
+      checkout({
+        partId: part.id,
+        materialId: "petg",
+        quantity: 1,
+        colorConfig: null,
+        comment: "Рельеф печатать белым, без постобработки",
+      }),
+      { context: api.context(session) },
+    );
+    expect(order.comment).toBe("Рельеф печатать белым, без постобработки");
+
+    const found = await call(
+      orderRouter.byId,
+      { id: order.id },
+      { context: api.context(session) },
+    );
+    expect(found.comment).toBe(order.comment);
+
+    // Без комментария поле остается пустым, а не пустой строкой.
+    const silent = await call(
+      orderRouter.create,
+      checkout({
+        partId: part.id,
+        materialId: "petg",
+        quantity: 1,
+        colorConfig: null,
+      }),
+      { context: api.context(session) },
+    );
+    expect(silent.comment).toBeNull();
   });
 
   it("validates color change layers against a known part height", async () => {
