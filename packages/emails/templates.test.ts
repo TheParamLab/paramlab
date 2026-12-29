@@ -24,8 +24,9 @@ describe("email templates", () => {
 
       expect(html).toContain("Parametric CAD engine");
       expect(html).toContain("CAD · 0.1 mm");
-      expect(html).toContain("rgb(255,92,26)");
-      expect(html).toContain("rgb(0,209,255)");
+      expect(html).toContain("rgb(255,136,85)");
+      expect(html).toContain("rgb(25,27,30)");
+      expect(html).not.toContain('href="undefined');
     });
   }
 });

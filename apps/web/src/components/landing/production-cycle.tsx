@@ -3,6 +3,7 @@
 import { cn } from "@paramlab/ui";
 import { CheckCircle2, PackageCheck, SlidersHorizontal } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import Image from "next/image";
 import { useState } from "react";
 import { PRODUCTION_CYCLE } from "~/components/landing/data";
 import { LayerReveal } from "~/components/landing/layer-reveal";
@@ -22,8 +23,35 @@ export function ProductionCycle() {
       className="scroll-mt-16 border-b border-lab-border bg-lab-bg py-16 text-lab-text lg:py-28"
     >
       <div className="mx-auto max-w-360 px-5 sm:px-8 lg:px-12">
-        <div className="flex flex-col gap-3">
-          <h2 className="section-title">От модели до выдачи</h2>
+        <div className="grid items-center gap-6 md:grid-cols-2">
+          <div>
+            <h2 className="section-title">От модели до выдачи</h2>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-lab-muted">
+              Принтер формирует деталь слой за слоем. После печати проверяем
+              размеры, упаковываем изделие и передаём его в доставку.
+            </p>
+          </div>
+          <figure className="relative overflow-hidden rounded-2xl bg-lab-elevated">
+            <div className="relative mx-auto aspect-7/5 max-w-sm">
+              <Image
+                src="/precision/bushing1.webp"
+                alt=""
+                unoptimized
+                fill
+                className="object-contain opacity-20 grayscale"
+              />
+              <Image
+                src="/precision/bushing1.webp"
+                alt="Втулка с опорным фланцем"
+                unoptimized
+                fill
+                className="print-sample object-contain"
+              />
+            </div>
+            <figcaption className="px-5 pb-4 font-mono text-xs text-lab-muted">
+              Визуализация послойной печати · Втулка
+            </figcaption>
+          </figure>
         </div>
 
         {/* Горизонтальная линия прогресса */}
@@ -35,7 +63,7 @@ export function ProductionCycle() {
                 ЭТАП {activeIndex + 1} ИЗ {PRODUCTION_CYCLE.length}
               </span>
             </div>
-            <div className="relative h-2 w-full overflow-hidden rounded-full bg-lab-bg">
+            <div className="relative h-2 w-full overflow-hidden rounded-full bg-lab-border">
               <motion.div
                 initial={false}
                 animate={{ width: `${progressPercent}%` }}
