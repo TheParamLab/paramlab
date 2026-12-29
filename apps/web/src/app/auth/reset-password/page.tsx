@@ -15,7 +15,7 @@ export default function ResetPasswordPage() {
           <div className="font-mono text-xs text-lab-muted">Загрузка…</div>
         }
       >
-        <ResetPasswordForm className="rounded-[16px] border-lab-border bg-lab-surface text-lab-text shadow-2xl" />
+        <ResetPasswordForm className="rounded-2xl border-lab-border bg-lab-surface text-lab-text shadow-sm" />
       </Suspense>
     </AuthShell>
   );

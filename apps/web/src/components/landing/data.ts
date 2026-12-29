@@ -2,10 +2,11 @@ export const SITE_URL = "https://paramlab.ru";
 
 export const NAV_LINKS = [
   { href: "#templates", label: "Готовые изделия" },
-  { href: "/devices", label: "Готовые устройства" },
   { href: "#calculator", label: "Конфигуратор" },
-  { href: "#advantages", label: "Лаборатория" },
+  { href: "#materials", label: "Материалы" },
+  { href: "/devices", label: "Устройства" },
   { href: "#workflow", label: "Цикл печати" },
+  { href: "#advantages", label: "Качество" },
   { href: "#faq", label: "Вопросы" },
 ] as const;
 
@@ -969,14 +970,6 @@ export interface ParametricTemplateCard {
     name: string;
     value: string;
   }[];
-  visualKind:
-    | "gear"
-    | "enclosure"
-    | "bushing"
-    | "adapter"
-    | "bracket"
-    | "organizer"
-    | "plant-tag";
 }
 
 export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
@@ -995,7 +988,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "H", name: "Ширина венца", value: "10–80 мм" },
       { code: "Z", name: "Число зубьев", value: "по D" },
     ],
-    visualKind: "gear",
   },
   {
     id: "rea-enclosure",
@@ -1012,7 +1004,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "H", name: "Высота бокса", value: "20–120 мм" },
       { code: "Z", name: "Сетка стоек PCB", value: "шаг 0.5 мм" },
     ],
-    visualKind: "enclosure",
   },
   {
     id: "flange-bushing",
@@ -1029,7 +1020,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "H", name: "Длина рабочей зоны", value: "15–140 мм" },
       { code: "Z", name: "Допуск канала", value: "H8 (±0.1 мм)" },
     ],
-    visualKind: "bushing",
   },
   {
     id: "step-adapter",
@@ -1046,7 +1036,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "H", name: "Длина муфты", value: "25–160 мм" },
       { code: "Z", name: "Толщина стенки", value: "2.0–4.5 мм" },
     ],
-    visualKind: "adapter",
   },
   {
     id: "shaft-bracket",
@@ -1063,7 +1052,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "H", name: "Высота опоры", value: "20–120 мм" },
       { code: "Z", name: "Межцентровое", value: "по размеру" },
     ],
-    visualKind: "bracket",
   },
   {
     id: "grid-organizer",
@@ -1080,7 +1068,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "W", name: "Ширина лотка", value: "40–160 мм" },
       { code: "Z", name: "Число секций", value: "1–12 ячеек" },
     ],
-    visualKind: "organizer",
   },
   {
     id: "seedling-plant-tag",
@@ -1098,7 +1085,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "W", name: "Ширина головки", value: "22–36 мм" },
       { code: "TXT", name: "Текст рельефа", value: "до 12 симв." },
     ],
-    visualKind: "plant-tag",
   },
   {
     id: "spacer-ring-card",
@@ -1115,7 +1101,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "d", name: "Внутренний Ø", value: "6–130 мм" },
       { code: "H", name: "Толщина", value: "5–120 мм" },
     ],
-    visualKind: "bushing",
   },
   {
     id: "belt-pulley-card",
@@ -1132,7 +1117,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "d", name: "Посадочный вал", value: "6–80 мм" },
       { code: "H", name: "Ширина ремня", value: "12–80 мм" },
     ],
-    visualKind: "gear",
   },
   {
     id: "junction-box-card",
@@ -1149,7 +1133,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "W", name: "Ширина коробки", value: "50–180 мм" },
       { code: "H", name: "Глубина", value: "25–120 мм" },
     ],
-    visualKind: "enclosure",
   },
   {
     id: "flange-nozzle-card",
@@ -1166,7 +1149,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "D2", name: "Штуцер трубы", value: "20–150 мм" },
       { code: "H", name: "Вылет трубы", value: "25–140 мм" },
     ],
-    visualKind: "adapter",
   },
   {
     id: "pipe-clamp-card",
@@ -1183,7 +1165,6 @@ export const TEMPLATE_SHOWCASE: readonly ParametricTemplateCard[] = [
       { code: "d", name: "Диаметр трубы", value: "12–90 мм" },
       { code: "H", name: "Ширина прижима", value: "16–80 мм" },
     ],
-    visualKind: "bracket",
   },
 ] as const;
 

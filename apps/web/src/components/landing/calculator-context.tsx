@@ -104,7 +104,12 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       if (matched) setMaterialId(matched.id);
     }
     const calculator = document.getElementById("calculator");
-    calculator?.scrollIntoView({ behavior: "smooth", block: "start" });
+    calculator?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+      block: "start",
+    });
     window.setTimeout(() => {
       calculator?.focus({ preventScroll: true });
     }, 420);

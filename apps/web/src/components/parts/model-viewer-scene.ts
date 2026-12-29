@@ -29,7 +29,11 @@ export function createModelViewer(
   initialColors: Float32Array,
   initialPrintColors: PrintColorShaderConfig | null,
   signal: AbortSignal,
+  reveal: boolean,
 ): ModelViewerHandle {
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -50,7 +54,7 @@ export function createModelViewer(
     maxDimension * 12,
   );
   const controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
+  controls.enableDamping = !reducedMotion;
   controls.dampingFactor = 0.08;
   controls.minDistance = maxDimension * 0.45;
   controls.maxDistance = maxDimension * 7;
@@ -155,6 +159,18 @@ if (printColorEnabled > 0.5) {
   };
   const model = new T.Mesh(geometry, material);
   scene.add(model);
+  // Avoid building a second index buffer for dense uploads.
+  const wire =
+    reveal && !reducedMotion && mesh.vertices.length < 900_000
+      ? new T.MeshBasicMaterial({
+          wireframe: true,
+          color: 0xff570a,
+          transparent: true,
+          depthWrite: false,
+        })
+      : null;
+  const outline = wire && new T.Mesh(geometry, wire);
+  if (outline) scene.add(outline);
 
   scene.add(new T.HemisphereLight(0xffffff, 0x526274, 1.25));
   const keyLight = new T.DirectionalLight(0xffffff, 2.2);
@@ -190,27 +206,42 @@ if (printColorEnabled > 0.5) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    requestDraw();
   }
+  let frame = 0;
+  let disposed = false;
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
 
-  let frame = 0;
-  let disposed = false;
-  function render() {
+  const started = performance.now();
+  function requestDraw() {
+    if (!disposed && !frame) frame = requestAnimationFrame(render);
+  }
+  function render(now: number) {
+    frame = 0;
     if (disposed) return;
+    if (outline && wire && outline.visible) {
+      const progress = T.MathUtils.clamp((now - started) / 550, 0, 1);
+      wire.opacity = 1 - progress;
+      outline.visible = progress < 1;
+      model.visible = progress > 0.25;
+      if (outline.visible) requestDraw();
+    }
     controls.update();
     renderer.render(scene, camera);
-    frame = requestAnimationFrame(render);
   }
-  render();
+  controls.addEventListener("change", requestDraw);
+  requestDraw();
 
   function dispose() {
     if (disposed) return;
     disposed = true;
     cancelAnimationFrame(frame);
     observer.disconnect();
+    controls.removeEventListener("change", requestDraw);
     controls.dispose();
+    wire?.dispose();
     geometry.dispose();
     material.dispose();
     renderer.dispose();
@@ -222,10 +253,12 @@ if (printColorEnabled > 0.5) {
     setPrintColors(config) {
       if (disposed) return;
       applyPrintColors(config);
+      requestDraw();
     },
     reset() {
       if (disposed) return;
       controls.reset();
+      requestDraw();
     },
   };
 }

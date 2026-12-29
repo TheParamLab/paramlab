@@ -1137,36 +1137,36 @@ const RENDER_MODES: readonly {
 
 const CANVAS_PALETTES = {
   light: {
-    bg: "#F4F1EA",
-    bgRgb: "244, 241, 234",
-    brand: "#E94F0D",
-    brandRgb: "233, 79, 13",
+    bg: "#F6F7F9",
+    bgRgb: "246, 247, 249",
+    brand: "#FF570A",
+    brandRgb: "255, 87, 10",
     brandForeground: "#1B120A",
-    cyan: "#007B96",
-    cyanRgb: "0, 123, 150",
-    ink: "#171B24",
-    inkRgb: "23, 27, 36",
+    cyan: "#586270",
+    cyanRgb: "88, 98, 112",
+    ink: "#16181D",
+    inkRgb: "22, 24, 29",
     ready: "#087F5B",
-    surfaceRgb: "255, 253, 248",
-    borderRgb: "191, 181, 162",
-    wireframeFill: "rgba(255, 253, 248, 0.48)",
-    accentFace: "rgb(233, 228, 218)",
+    surfaceRgb: "255, 255, 255",
+    borderRgb: "183, 190, 200",
+    wireframeFill: "rgba(255, 255, 255, 0.48)",
+    accentFace: "rgb(233, 236, 240)",
   },
   dark: {
-    bg: "#0E1014",
-    bgRgb: "14, 16, 20",
-    brand: "#FF5C1A",
-    brandRgb: "255, 92, 26",
-    brandForeground: "#0E1014",
-    cyan: "#00D1FF",
-    cyanRgb: "0, 209, 255",
-    ink: "#F2F4F7",
-    inkRgb: "242, 244, 247",
+    bg: "#101113",
+    bgRgb: "16, 17, 19",
+    brand: "#FF7033",
+    brandRgb: "255, 112, 51",
+    brandForeground: "#101113",
+    cyan: "#A0A7B2",
+    cyanRgb: "160, 167, 178",
+    ink: "#F5F6F7",
+    inkRgb: "245, 246, 247",
     ready: "#10B981",
-    surfaceRgb: "22, 25, 32",
-    borderRgb: "38, 43, 54",
-    wireframeFill: "rgba(14, 16, 20, 0.32)",
-    accentFace: "rgb(22, 25, 32)",
+    surfaceRgb: "25, 27, 30",
+    borderRgb: "48, 51, 56",
+    wireframeFill: "rgba(16, 17, 19, 0.32)",
+    accentFace: "rgb(25, 27, 30)",
   },
 } as const;
 
@@ -1187,6 +1187,7 @@ export function CadViewport3D() {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rotationRef = useRef({ yaw: -0.62, pitch: 0.44 });
+  const displayed = useRef({ partType, dimensions });
   const dragRef = useRef<{
     active: boolean;
     pointerId: number | null;
@@ -1282,7 +1283,15 @@ export function CadViewport3D() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const mono = getComputedStyle(canvas).fontFamily;
     let frameId = 0;
+    const from = displayed.current.dimensions;
+    const animateSize =
+      displayed.current.partType === partType &&
+      from !== dimensions &&
+      !isPrinting &&
+      !prefersReducedMotion;
+    const started = performance.now();
 
     const render = (timestamp: number) => {
       const rect = canvas.getBoundingClientRect();
@@ -1318,10 +1327,24 @@ export function CadViewport3D() {
       ctx.fillRect(0, 0, width, height);
 
       const { yaw, pitch } = rotationRef.current;
-      const geometry = buildGeometry(partType, dimensions);
+      const progress = animateSize
+        ? Math.min(1, Math.max(0, (timestamp - started) / 240))
+        : 1;
+      const interpolate = (key: DimensionKey) =>
+        dimensions[key] + (from[key] - dimensions[key]) * (1 - progress) ** 3;
+      const size =
+        progress === 1
+          ? dimensions
+          : {
+              d1: interpolate("d1"),
+              d2: interpolate("d2"),
+              h: interpolate("h"),
+            };
+      displayed.current = { partType, dimensions: size };
+      const geometry = buildGeometry(partType, size);
 
       // Авто-масштаб под габарит детали
-      const maxSpan = Math.max(dimensions.d1, dimensions.d2, dimensions.h, 55);
+      const maxSpan = Math.max(size.d1, size.d2, size.h, 55);
       const scale = Math.min(width, height) / (maxSpan * 2.15);
       const centerX = width * 0.5;
       const centerY = height * 0.51;
@@ -1338,7 +1361,7 @@ export function CadViewport3D() {
 
       // 1. Отрисовка координатной сетки печатного стола (на уровне minY)
       const bedY = geometry.minY;
-      const gridHalf = Math.max(dimensions.d1, dimensions.d2) * 0.78;
+      const gridHalf = Math.max(size.d1, size.d2) * 0.78;
       const gridSteps = 6;
       ctx.lineWidth = 1;
       for (let i = -gridSteps; i <= gridSteps; i++) {
@@ -1508,7 +1531,7 @@ export function CadViewport3D() {
 
       // 4b. Проекция рельефной надписи и отверстия подвеса для "plant-tag"
       if (partType === "plant-tag" && activeCutY >= geometry.maxY - 0.15) {
-        const L = dimensions.d1;
+        const L = size.d1;
         const halfL = L / 2;
         const headStartX = -halfL + L * 0.52;
         const headEndX = halfL;
@@ -1548,7 +1571,7 @@ export function CadViewport3D() {
           ctx.textBaseline = "middle";
           ctx.lineWidth = 2.4;
           for (let fontSizePx = 18; fontSizePx >= 6; fontSizePx--) {
-            ctx.font = `800 ${fontSizePx}px "JetBrains Mono", sans-serif`;
+            ctx.font = `500 ${fontSizePx}px ${mono}`;
             const metrics = ctx.measureText(cleanLabel);
             const inkWidth =
               2 *
@@ -1590,7 +1613,7 @@ export function CadViewport3D() {
         }
       }
 
-      // 5. Анимация активного сопла (#FF5C1A) при послойной печати
+      // 5. Анимация активного сопла (#FF7033) при послойной печати
       if (isPrinting && printProgress < 1) {
         const nozzleAngle = timestamp * 0.0065;
         const orbitR = Math.max(dimensions.d1, dimensions.d2) * 0.36;
@@ -1617,7 +1640,7 @@ export function CadViewport3D() {
         ctx.lineTo(nozzlePt.x, nozzlePt.y);
         ctx.stroke();
 
-        // Свечение точки экструзии #FF5C1A
+        // Свечение точки экструзии #FF7033
         const glow = ctx.createRadialGradient(
           nozzlePt.x,
           nozzlePt.y,
@@ -1636,7 +1659,7 @@ export function CadViewport3D() {
       }
 
       // 6. Динамические CAD-выноски размеров поверх вьюпорта
-      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.font = `500 11px ${mono}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
@@ -1664,7 +1687,7 @@ export function CadViewport3D() {
         ctx.fill();
 
         // Плашка с числом в мм
-        const text = `${callout.code}: ${callout.value} мм`;
+        const text = `${callout.code}: ${Math.round(callout.value)} мм`;
         const metrics = ctx.measureText(text);
         const badgeW = metrics.width + 14;
         const badgeH = 22;
@@ -1700,7 +1723,7 @@ export function CadViewport3D() {
         { label: "Z", vec: { x: 0, y: 1, z: 0 }, color: canvasPalette.ready },
       ];
 
-      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.font = `500 10px ${mono}`;
       for (const axis of axes) {
         const r = rotatePoint(axis.vec, yaw, pitch);
         const ex = gizmoOrigin.x + r.x * axisLen;
@@ -1723,7 +1746,7 @@ export function CadViewport3D() {
 
       ctx.restore();
 
-      if (isPrinting) {
+      if (isPrinting || progress < 1) {
         frameId = window.requestAnimationFrame(render);
       }
     };
@@ -1749,12 +1772,13 @@ export function CadViewport3D() {
     isPrinting,
     printProgress,
     viewportVersion,
+    prefersReducedMotion,
     canvasPalette,
     resolvedTheme,
   ]);
 
   return (
-    <div className="relative flex flex-col overflow-hidden rounded-[24px] border border-lab-border bg-lab-surface shadow-2xl">
+    <div className="relative flex flex-col overflow-hidden rounded-2xl border border-lab-border bg-lab-surface shadow-none">
       {/* Верхняя панель CAD-вьюпорта */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-lab-border bg-lab-bg/75 px-4 py-3">
         <div className="flex items-center gap-2.5">
@@ -1862,11 +1886,11 @@ export function CadViewport3D() {
             };
             setViewportVersion((v) => v + 1);
           }}
-          className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
+          className="h-full w-full cursor-grab touch-none font-mono active:cursor-grabbing"
         />
 
         {/* HUD телеметрии слоя и прогресса печати */}
-        <div className="pointer-events-none absolute top-3.5 right-3.5 flex flex-col items-end gap-1.5 rounded-xl border border-lab-border bg-lab-bg/90 px-3 py-2 backdrop-blur-md">
+        <div className="pointer-events-none absolute top-3.5 right-3.5 hidden sm:flex flex-col items-end gap-1.5 rounded-xl border border-lab-border bg-lab-bg/90 px-3 py-2 backdrop-blur-md">
           <div className="flex items-center gap-2 font-mono text-[11px] text-lab-muted">
             <span
               className={cn(

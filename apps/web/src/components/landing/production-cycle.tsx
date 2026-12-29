@@ -19,27 +19,18 @@ export function ProductionCycle() {
   return (
     <section
       id="workflow"
-      className="scroll-mt-14 border-b border-lab-border bg-lab-bg py-16 text-lab-text lg:py-24"
+      className="scroll-mt-16 border-b border-lab-border bg-lab-bg py-16 text-lab-text lg:py-28"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col gap-3">
-          <p className="font-mono text-xs tracking-widest text-lab-ready uppercase">
-            03 · Автоматизированный цикл производства
-          </p>
-          <h2 className="max-w-3xl text-2xl font-bold tracking-tight text-balance sm:text-3xl lg:text-4xl">
-            От готового 3D-файла до детали в ПВЗ
-          </h2>
-          <p className="max-w-2xl text-base text-lab-muted">
-            Прямой конвейер STL/STEP/3MF → G-Code → Термокамера без переписки,
-            индивидуального моделирования и ожидания ручного просчета.
-          </p>
+          <h2 className="section-title">От модели до выдачи</h2>
         </div>
 
         {/* Горизонтальная линия прогресса */}
-        <div className="mt-10 rounded-[24px] border border-lab-border bg-lab-surface p-6 sm:p-8">
+        <div className="mt-10">
           <div className="mb-6 flex flex-col gap-2">
             <div className="flex items-center justify-between font-mono text-xs text-lab-muted tabular-nums">
-              <span>PIPELINE STATUS · ACTIVE</span>
+              <span>Этапы заказа</span>
               <span className="text-lab-cyan">
                 ЭТАП {activeIndex + 1} ИЗ {PRODUCTION_CYCLE.length}
               </span>
@@ -53,7 +44,7 @@ export function ProductionCycle() {
                     ? { duration: 0 }
                     : { duration: 0.36, ease: [0.22, 1, 0.36, 1] }
                 }
-                className="h-full rounded-full bg-gradient-to-r from-brand via-brand to-lab-cyan shadow-[0_0_14px_var(--brand)]"
+                className="h-full rounded-full bg-brand"
               />
             </div>
           </div>
@@ -69,10 +60,10 @@ export function ProductionCycle() {
                   delay={idx * 0.08}
                   onPointerEnter={() => setActiveIndex(idx)}
                   className={cn(
-                    "flex h-full flex-col justify-between gap-5 rounded-[16px] border p-5 transition-all duration-360 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    "flex h-full flex-col justify-between gap-5 rounded-2xl border p-5 transition-all duration-360 ease-[cubic-bezier(0.22,1,0.36,1)]",
                     idx === activeIndex
-                      ? "border-brand bg-lab-bg"
-                      : "border-lab-border bg-lab-bg/60 hover:border-lab-muted/50",
+                      ? "border-brand bg-lab-surface"
+                      : "border-lab-border bg-lab-surface hover:border-lab-muted/50",
                   )}
                 >
                   <div className="flex flex-col gap-4">
@@ -108,9 +99,6 @@ export function ProductionCycle() {
                     </div>
 
                     <div className="flex flex-col gap-2">
-                      <span className="font-mono text-[11px] text-lab-muted">
-                        {item.code}
-                      </span>
                       <h3 className="text-lg font-bold tracking-tight text-lab-text">
                         {item.title}
                       </h3>
@@ -118,24 +106,6 @@ export function ProductionCycle() {
                         {item.description}
                       </p>
                     </div>
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-lab-border pt-3 font-mono text-[11px] tabular-nums">
-                    <span className="text-lab-muted">Контроль этапа</span>
-                    <span
-                      className={cn(
-                        "font-semibold",
-                        idx === activeIndex
-                          ? "text-brand-soft"
-                          : "text-lab-ready",
-                      )}
-                    >
-                      {idx === 0
-                        ? "CAD → Mesh 0.1 мм"
-                        : idx === 1
-                          ? "Manifold OK"
-                          : "Ozon РФ"}
-                    </span>
                   </div>
                 </LayerReveal>
               );

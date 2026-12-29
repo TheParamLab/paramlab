@@ -1,6 +1,6 @@
 import { cn, ThemeProvider, Toaster } from "@paramlab/ui";
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Onest } from "next/font/google";
+import { IBM_Plex_Mono, Onest } from "next/font/google";
 import type { ReactNode } from "react";
 import { SITE_URL } from "~/components/landing/data";
 import { YandexMetrika } from "~/components/landing/yandex-metrika";
@@ -29,8 +29,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F4F1EA" },
-    { media: "(prefers-color-scheme: dark)", color: "#0E1014" },
+    { media: "(prefers-color-scheme: light)", color: "#F6F7F9" },
+    { media: "(prefers-color-scheme: dark)", color: "#101113" },
   ],
 };
 
@@ -39,7 +39,8 @@ const onestSans = Onest({
   subsets: ["latin", "cyrillic"],
   variable: "--font-geist-sans",
 });
-const jetbrainsMono = JetBrains_Mono({
+const plexMono = IBM_Plex_Mono({
+  weight: ["400", "500"],
   subsets: ["latin", "cyrillic"],
   variable: "--font-geist-mono",
 });
@@ -51,7 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         className={cn(
           "min-h-screen bg-lab-bg font-sans text-lab-text antialiased selection:bg-brand-action selection:text-brand-action-foreground",
           onestSans.variable,
-          jetbrainsMono.variable,
+          plexMono.variable,
         )}
       >
         <ThemeProvider>

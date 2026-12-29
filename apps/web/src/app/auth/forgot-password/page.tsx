@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function ForgotPasswordPage() {
   return (
     <AuthShell>
-      <ForgotPasswordForm className="rounded-[16px] border-lab-border bg-lab-surface text-lab-text shadow-2xl" />
+      <ForgotPasswordForm className="rounded-2xl border-lab-border bg-lab-surface text-lab-text shadow-sm" />
     </AuthShell>
   );
 }

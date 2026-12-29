@@ -6,6 +6,7 @@ import { NAV_LINKS } from "~/components/landing/data";
 import { Faq } from "~/components/landing/faq";
 import { Hero } from "~/components/landing/hero";
 import { LandingHeader, Logo } from "~/components/landing/landing-header";
+import { Materials } from "~/components/landing/materials";
 import { ProductionCycle } from "~/components/landing/production-cycle";
 import { structuredData } from "~/components/landing/structured-data";
 import { TemplateShowcase } from "~/components/landing/template-showcase";
@@ -31,16 +32,34 @@ export default function HomePage() {
           dangerouslySetInnerHTML={{ __html: jsonLd }}
         />
         <LandingHeader />
-        <main>
+        <main className="precision">
           <UploadHero />
           <TemplateShowcase />
-          <Showcase home />
           <Hero />
-          <BentoAdvantages />
+          <Materials />
+          <Showcase home />
           <ProductionCycle />
+          <BentoAdvantages />
           <Faq />
+          <section className="bg-[#16181d] px-5 py-20 text-center text-white lg:py-32">
+            <h2 className="section-title">Что напечатаем?</h2>
+            <div className="mt-8 flex flex-wrap justify-center gap-4">
+              <a
+                href="#top"
+                className="rounded-lg bg-brand-action px-6 py-4 font-semibold text-brand-action-foreground hover:bg-brand-action-hover"
+              >
+                Рассчитать по STL
+              </a>
+              <a
+                href="#templates"
+                className="rounded-lg border border-white/40 px-6 py-4 font-medium hover:bg-white/10"
+              >
+                Выбрать изделие
+              </a>
+            </div>
+          </section>
         </main>
-        <footer className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 md:flex-row md:flex-wrap md:items-center md:justify-between lg:px-8">
+        <footer className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-12 sm:px-8 md:flex-row md:flex-wrap md:items-center md:justify-between lg:px-12">
           <div className="flex flex-col gap-2">
             <Logo />
             <p className="text-sm text-lab-muted">
