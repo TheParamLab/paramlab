@@ -180,7 +180,6 @@
 
 /* Спокойная тактильная CTA-кнопка без движущихся бликов */
 .cta-primary {
-  position: relative;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
 
@@ -264,9 +263,10 @@
       animation-range-end: entry 38%;
       animation-fill-mode: both;
     }
-    #workflow .layer-reveal {
-      animation-name: print-entry;
-      animation-timing-function: steps(32);
+    .print-sample {
+      animation: print-entry steps(48) both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
     }
     .layer-reveal:focus-within {
       animation-name: none;
@@ -279,7 +279,7 @@
     }
     @keyframes print-entry {
       from {
-        clip-path: inset(90% 0 0);
+        clip-path: inset(100% 0 0);
       }
       to {
         clip-path: inset(0);
