@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GuardAI } from "~/app/devices/guard-ai";
 import { devices } from "../catalog";
 import { FunnelDemo } from "../funnel-demo";
 import { FunnelJournal } from "../funnel-journal";
@@ -87,6 +88,14 @@ export default async function DevicePage(props: Props) {
             <p className="my-5 text-lg leading-relaxed text-lab-muted">
               {device.description}
             </p>
+            {device.slug === "guard" && (
+              <a
+                href="#guard-ai"
+                className="mb-5 inline-flex font-medium text-lab-cyan underline underline-offset-4"
+              >
+                Попробовать разбор поездки в Guard AI ↓
+              </a>
+            )}
             <div
               id="availability"
               className="scroll-mt-6 border-t border-lab-border pt-5"
@@ -110,7 +119,12 @@ export default async function DevicePage(props: Props) {
             <FunnelDemo />
           </>
         )}
-        {device.slug === "guard" && <GuardDemo />}
+        {device.slug === "guard" && (
+          <>
+            <GuardDemo />
+            <GuardAI />
+          </>
+        )}
         {device.slug === "roy" && <RoyDemo />}
         <section className="mt-14 grid items-center gap-8 border-t border-lab-border pt-12 lg:grid-cols-[1fr_1.35fr] lg:gap-14">
           <Image
