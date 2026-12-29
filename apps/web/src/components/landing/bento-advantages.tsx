@@ -117,15 +117,29 @@ function VernierCaliperVisual() {
  * 2. Мини-сравнение прочности и термостойкости инженерных пластиков.
  */
 function MaterialsBenchmarkVisual() {
+  const benchmarkIds = new Set<string>([
+    "petg",
+    "pla",
+    "abs",
+    "pa12",
+    "pa6cf",
+    "ppscf",
+  ]);
+  const benchmarkMaterials = MATERIALS.filter((mat) =>
+    benchmarkIds.has(mat.id),
+  );
+  const maxStrength = Math.max(...MATERIALS.map((mat) => mat.strengthMpa));
+  const maxTemp = Math.max(...MATERIALS.map((mat) => mat.maxTempC));
+
   return (
     <div className="flex flex-col gap-2.5 rounded-xl border border-lab-border bg-lab-bg p-4">
       <div className="flex items-center justify-between font-mono text-[11px] text-lab-muted">
         <span>ПРОЧНОСТЬ (МПа)</span>
         <span>ТЕРМОСТОЙКОСТЬ (°C)</span>
       </div>
-      {MATERIALS.map((mat) => {
-        const strengthPct = Math.round((mat.strengthMpa / 95) * 100);
-        const tempPct = Math.round((mat.maxTempC / 150) * 100);
+      {benchmarkMaterials.map((mat) => {
+        const strengthPct = Math.round((mat.strengthMpa / maxStrength) * 100);
+        const tempPct = Math.round((mat.maxTempC / maxTemp) * 100);
         return (
           <div key={mat.id} className="flex flex-col gap-1">
             <div className="flex items-center justify-between font-mono text-xs tabular-nums">
@@ -278,11 +292,11 @@ export function BentoAdvantages() {
                   </span>
                 </div>
                 <h3 className="text-xl font-bold tracking-tight text-lab-text">
-                  Инженерные пластики: PETG, ABS, Nylon, CF
+                  Пластики QIDI Plus5: от PLA до PPS-CF
                 </h3>
                 <p className="text-sm leading-relaxed text-lab-muted">
-                  Конструкционные и угленаполненные композиты для замены
-                  алюминиевых и капролоновых деталей в механизмах.
+                  Стандартные, гибкие и инженерные полимеры, включая CF/GF
+                  композиты для замены алюминиевых и капролоновых деталей.
                 </p>
               </div>
               <MaterialsBenchmarkVisual />

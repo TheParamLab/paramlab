@@ -345,11 +345,11 @@ export function Hero() {
                 </div>
               </div>
 
-              {/* 2. Выбор материала: PETG, ABS/ASA, PA12/PA, PETG-CF */}
+              {/* 2. Выбор материала из линейки QIDI Plus5 */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] font-medium tracking-wider text-lab-muted uppercase">
-                    02 · Инженерный полимер
+                    02 · Материал печати
                   </span>
                   <span className="font-mono text-[11px] text-lab-muted tabular-nums">
                     ρ = {material.density} г/см³ · {material.temp}

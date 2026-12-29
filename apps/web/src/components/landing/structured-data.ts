@@ -25,7 +25,7 @@ export const structuredData = {
       "@type": "Product",
       name: "3D-печать готовых STL-моделей и изделий ParamLab",
       description:
-        "Печать инженерными пластиками PETG, ABS/ASA, PA12/PA и PETG-CF по готовому файлу STL/STEP/3MF или изделию из витрины. TPU, PC и PA-CF — по запросу. Без моделирования по фото и описаниям. Доставка в ПВЗ по России.",
+        "Печать инженерными пластиками PLA, PETG, ABS/ASA, TPU 95A, PA, PC и CF/GF-композитами вплоть до PPS-CF по готовому файлу STL/STEP/3MF или изделию из витрины. Без моделирования по фото и описаниям. Доставка в ПВЗ по России.",
       brand: { "@id": organizationId },
       offers: {
         "@type": "AggregateOffer",

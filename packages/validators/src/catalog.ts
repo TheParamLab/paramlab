@@ -24,11 +24,27 @@ export const INSTANT_MATERIALS = [
     maxTempC: 75,
   },
   {
+    id: "pla",
+    code: "PLA",
+    title: "Легкий базовый",
+    temp: "до 60 °C",
+    description: "Визуальные модели, оснастка и ненагруженные корпуса",
+    rate: 12,
+    density: 1.24,
+    catalogSetupRub: 250,
+    customSetupRub: 450,
+    color: "#46505D",
+    shade: "#2D343E",
+    specular: "#7B8794",
+    strengthMpa: 60,
+    maxTempC: 60,
+  },
+  {
     id: "abs",
     code: "ABS / ASA",
     title: "Термостойкий технический",
     temp: "до 105 °C",
-    description: "Автомобильные узлы, кожухи станков, работа под нагрузкой",
+    description: "Автомобильные узлы, уличные кожухи, работа под нагрузкой",
     rate: 21,
     density: 1.06,
     catalogSetupRub: 350,
@@ -38,6 +54,22 @@ export const INSTANT_MATERIALS = [
     specular: "#52667A",
     strengthMpa: 64,
     maxTempC: 105,
+  },
+  {
+    id: "tpu",
+    code: "TPU 95A",
+    title: "Гибкий демпфер",
+    temp: "до 80 °C",
+    description: "Уплотнители, демпферы, проставки и гибкие элементы",
+    rate: 28,
+    density: 1.21,
+    catalogSetupRub: 500,
+    customSetupRub: 700,
+    color: "#2F3438",
+    shade: "#1B1E21",
+    specular: "#5C646C",
+    strengthMpa: 35,
+    maxTempC: 80,
   },
   {
     id: "pa12",
@@ -56,6 +88,22 @@ export const INSTANT_MATERIALS = [
     maxTempC: 135,
   },
   {
+    id: "pc",
+    code: "PC",
+    title: "Поликарбонат",
+    temp: "до 115 °C",
+    description: "Ударопрочные технические детали и защитные кожухи",
+    rate: 36,
+    density: 1.2,
+    catalogSetupRub: 550,
+    customSetupRub: 750,
+    color: "#D8DEE8",
+    shade: "#AAB3C1",
+    specular: "#FFFFFF",
+    strengthMpa: 68,
+    maxTempC: 115,
+  },
+  {
     id: "petgcf",
     code: "PETG-CF",
     title: "Угленаполненный композит",
@@ -72,39 +120,28 @@ export const INSTANT_MATERIALS = [
     strengthMpa: 88,
     maxTempC: 115,
   },
-] as const;
-
-export type InstantMaterialId = (typeof INSTANT_MATERIALS)[number]["id"];
-
-/**
- * Материалы, которые принтер технологически может печатать, но они требуют
- * отдельного производственного окна или ручной проверки подачи. Их нельзя
- * выбрать в мгновенном онлайн-заказе, но идентификаторы сохраняются в каталоге
- * для существующих деталей и будущего режима «по запросу».
- */
-export const REQUEST_MATERIALS = [
   {
-    id: "tpu",
-    code: "TPU 95A",
-    title: "Гибкий демпфер",
-    temp: "до 80 °C",
-    description: "Уплотнители, демпферы и гибкие элементы — по запросу",
-    rate: 28,
-    density: 1.21,
-    catalogSetupRub: 500,
-    customSetupRub: 700,
-    color: "#2F3438",
-    shade: "#1B1E21",
-    specular: "#5C646C",
-    strengthMpa: 35,
-    maxTempC: 80,
+    id: "pagf",
+    code: "PA-GF",
+    title: "Полиамид со стекловолокном",
+    temp: "до 145 °C",
+    description: "Жесткие нагруженные детали со стабильной геометрией",
+    rate: 40,
+    density: 1.25,
+    catalogSetupRub: 600,
+    customSetupRub: 800,
+    color: "#5A5F62",
+    shade: "#383C3F",
+    specular: "#9BA1A5",
+    strengthMpa: 96,
+    maxTempC: 145,
   },
   {
     id: "pa6cf",
     code: "PA-CF",
     title: "Полиамид с углеволокном",
     temp: "до 150 °C",
-    description: "Максимальная жесткость и термостойкость — по запросу",
+    description: "Максимальная жесткость и термостойкость нагруженных узлов",
     rate: 42,
     density: 1.2,
     catalogSetupRub: 600,
@@ -117,26 +154,27 @@ export const REQUEST_MATERIALS = [
     maxTempC: 150,
   },
   {
-    id: "pc",
-    code: "PC",
-    title: "Поликарбонат",
-    temp: "до 115 °C",
-    description: "Ударопрочные технические детали — по запросу",
-    rate: 36,
-    density: 1.2,
-    catalogSetupRub: 550,
-    customSetupRub: 750,
-    color: "#D8DEE8",
-    shade: "#AAB3C1",
-    specular: "#FFFFFF",
-    strengthMpa: 68,
-    maxTempC: 115,
+    id: "ppscf",
+    code: "PPS-CF",
+    title: "Высокотемпературный композит",
+    temp: "до 200 °C",
+    description: "Предельная термо- и химостойкость ответственных узлов",
+    rate: 78,
+    density: 1.43,
+    catalogSetupRub: 900,
+    customSetupRub: 1200,
+    carbon: true,
+    color: "#191714",
+    shade: "#0D0C0A",
+    specular: "#5B5145",
+    strengthMpa: 120,
+    maxTempC: 200,
   },
 ] as const;
 
-export type RequestMaterialId = (typeof REQUEST_MATERIALS)[number]["id"];
+export type InstantMaterialId = (typeof INSTANT_MATERIALS)[number]["id"];
 
-export const MATERIALS = [...INSTANT_MATERIALS, ...REQUEST_MATERIALS] as const;
+export const MATERIALS = [...INSTANT_MATERIALS] as const;
 
 export type MaterialId = (typeof MATERIALS)[number]["id"];
 
@@ -153,9 +191,13 @@ export const INSTANT_MATERIAL_IDS = INSTANT_MATERIALS.map((m) => m.id) as [
 const MATERIAL_ALIASES: Record<string, MaterialId> = {
   asa: "abs",
   absasa: "abs",
+  tpe: "tpu",
+  tpu95a: "tpu",
   pa: "pa12",
   pa12pa: "pa12",
   nylon: "pa12",
+  pacf: "pa6cf",
+  nyloncf: "pa6cf",
 };
 
 /** Нормализует старые и человекочитаемые идентификаторы материалов. */
@@ -180,8 +222,7 @@ export function isInstantMaterialId(
 
 /**
  * Материал, доступный для мгновенного заказа. Старые идентификаторы (`asa`,
- * `pa`) мягко переводятся в актуальный каталог; материалы «по запросу»
- * заменяются безопасным вариантом по умолчанию.
+ * `pa`) мягко переводятся в актуальный каталог.
  */
 export function toInstantMaterialId(
   value: string | null | undefined,

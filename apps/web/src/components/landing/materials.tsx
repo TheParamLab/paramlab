@@ -3,10 +3,16 @@ import { CalculatorTrigger } from "~/components/landing/calculator-context";
 import { MATERIALS, type MaterialId } from "~/components/landing/data";
 
 const samples: Record<MaterialId, string> = {
+  pla: "plant-tag",
   petg: "organizer",
   abs: "adapter",
+  tpu: "spacer-ring",
   pa12: "gear",
+  pc: "junction-box",
   petgcf: "bracket",
+  pagf: "pipe-clamp",
+  pa6cf: "belt-pulley",
+  ppscf: "flange-nozzle",
 };
 
 export function Materials() {
@@ -19,9 +25,8 @@ export function Materials() {
           для примера.
         </p>
         <p className="mt-3 max-w-2xl text-sm text-lab-muted">
-          TPU 95A, PC и PA-CF печатаем по запросу после проверки
-          производственного окна — в мгновенном расчете доступны четыре
-          материала ниже.
+          Вся линейка QIDI Plus5 доступна в мгновенном расчете: PLA, PETG,
+          ABS/ASA, TPU 95A, PA, PC и CF/GF-композиты вплоть до PPS-CF.
         </p>
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {MATERIALS.map((material) => (

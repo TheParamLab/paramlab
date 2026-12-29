@@ -269,12 +269,14 @@ describe("catalog pricing", () => {
     expect(price.total).toBe(1188);
   });
 
-  test("normalizes legacy material ids and keeps request-only materials out of instant checkout", () => {
+  test("normalizes legacy and human-readable material ids", () => {
     expect(normalizeMaterialId("asa")).toBe("abs");
     expect(normalizeMaterialId("ABS / ASA")).toBe("abs");
     expect(normalizeMaterialId("PA")).toBe("pa12");
+    expect(normalizeMaterialId("TPU 95A")).toBe("tpu");
+    expect(normalizeMaterialId("PA-CF")).toBe("pa6cf");
     expect(toInstantMaterialId("asa")).toBe("abs");
-    expect(toInstantMaterialId("tpu")).toBe("petg");
+    expect(toInstantMaterialId("tpu")).toBe("tpu");
   });
 
   test("estimates mass from volume and clamps it", () => {
@@ -304,14 +306,25 @@ describe("order input limits", () => {
     ).toBe(false);
   });
 
-  test("keeps request-only materials out of instant checkout", () => {
-    expect(
-      createOrderSchema.safeParse({ ...validOrder, materialId: "tpu" }).success,
-    ).toBe(false);
-    expect(
-      createOrderSchema.safeParse({ ...validOrder, materialId: "petgcf" })
-        .success,
-    ).toBe(true);
+  test("accepts the complete QIDI Plus5 material lineup in checkout", () => {
+    const qidiPlus5Materials = [
+      "pla",
+      "petg",
+      "abs",
+      "tpu",
+      "pa12",
+      "pc",
+      "petgcf",
+      "pagf",
+      "pa6cf",
+      "ppscf",
+    ] as const;
+
+    for (const materialId of qidiPlus5Materials) {
+      expect(
+        createOrderSchema.safeParse({ ...validOrder, materialId }).success,
+      ).toBe(true);
+    }
   });
 });
 
