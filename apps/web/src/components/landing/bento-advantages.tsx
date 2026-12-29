@@ -10,7 +10,7 @@ import { LayerReveal } from "~/components/landing/layer-reveal";
 function VernierCaliperVisual() {
   const ticks = Array.from({ length: 25 }, (_, i) => i);
   return (
-    <div className="relative overflow-hidden rounded-[12px] border border-lab-border bg-lab-bg p-4">
+    <div className="relative overflow-hidden rounded-xl border border-lab-border bg-lab-bg p-4">
       <div className="mb-2.5 flex items-center justify-between font-mono text-[11px] tabular-nums">
         <span className="text-lab-muted">VERNIER SCALE · ISO 2768-mK</span>
         <span className="rounded border border-lab-cyan/40 bg-lab-cyan/10 px-1.5 py-0.5 font-semibold text-lab-cyan">
@@ -116,7 +116,7 @@ function VernierCaliperVisual() {
  */
 function MaterialsBenchmarkVisual() {
   return (
-    <div className="flex flex-col gap-2.5 rounded-[12px] border border-lab-border bg-lab-bg p-4">
+    <div className="flex flex-col gap-2.5 rounded-xl border border-lab-border bg-lab-bg p-4">
       <div className="flex items-center justify-between font-mono text-[11px] text-lab-muted">
         <span>ПРОЧНОСТЬ (МПа)</span>
         <span>ТЕРМОСТОЙКОСТЬ (°C)</span>
@@ -142,7 +142,7 @@ function MaterialsBenchmarkVisual() {
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-lab-surface">
                 <div
-                  className="h-full rounded-full bg-lab-cyan"
+                  className="h-full rounded-full bg-lab-muted"
                   style={{ width: `${tempPct}%` }}
                 />
               </div>
@@ -159,7 +159,7 @@ function MaterialsBenchmarkVisual() {
  */
 function ManifoldCheckVisual() {
   return (
-    <div className="flex flex-col gap-3 rounded-[12px] border border-lab-border bg-lab-bg p-4">
+    <div className="flex flex-col gap-3 rounded-xl border border-lab-border bg-lab-bg p-4">
       <div className="flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 rounded-md border border-lab-ready/40 bg-lab-ready/10 px-2.5 py-1 font-mono text-xs font-semibold text-lab-ready">
           <ShieldCheck className="size-3.5" />
@@ -195,7 +195,7 @@ function ManifoldCheckVisual() {
  */
 function LogisticsVisual() {
   return (
-    <div className="flex flex-col gap-3 rounded-[12px] border border-lab-border bg-lab-bg p-4">
+    <div className="flex flex-col gap-3 rounded-xl border border-lab-border bg-lab-bg p-4">
       <div className="flex items-center justify-between font-mono text-[11px]">
         <span className="text-lab-muted">DISPATCH HUB · RU</span>
         <span className="text-lab-ready">ОТГРУЗКА ЗА 24–48 Ч</span>
@@ -223,19 +223,14 @@ export function BentoAdvantages() {
   return (
     <section
       id="advantages"
-      className="scroll-mt-14 border-b border-lab-border bg-lab-bg py-16 text-lab-text lg:py-24"
+      className="scroll-mt-16 border-b border-lab-border bg-lab-bg py-16 text-lab-text lg:py-28"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col gap-3">
-          <p className="font-mono text-xs tracking-widest text-lab-cyan uppercase">
-            01 · Инженерный стандарт лаборатории
-          </p>
-          <h2 className="max-w-3xl text-2xl font-bold tracking-tight text-balance sm:text-3xl lg:text-4xl">
-            Метрологическая точность и контроль каждого слоя
-          </h2>
-          <p className="max-w-2xl text-base text-lab-muted">
-            Никаких бытовых принтеров на открытом воздухе: печатаем в закрытых
-            термокамерах 65 °C с прямой подачей филамента из сушильных станций.
+          <h2 className="section-title">Контроль качества</h2>
+          <p className="max-w-2xl text-lg text-lab-muted">
+            Печатаем в закрытых термокамерах при 65 °C. Пластик поступает в
+            принтер прямо из сушильной станции.
           </p>
         </div>
 
@@ -243,7 +238,7 @@ export function BentoAdvantages() {
         <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Карточка 1: Точность до 0.1 мм */}
           <LayerReveal delay={0} className="lg:col-span-7">
-            <article className="flex h-full flex-col justify-between gap-6 rounded-[24px] border border-lab-border bg-lab-surface p-6 sm:p-7">
+            <article className="flex h-full flex-col justify-between gap-6 rounded-2xl border border-lab-border bg-lab-surface p-6 sm:p-7">
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs text-lab-muted">
@@ -268,7 +263,7 @@ export function BentoAdvantages() {
 
           {/* Карточка 2: Инженерные пластики */}
           <LayerReveal delay={0.08} className="lg:col-span-5">
-            <article className="flex h-full flex-col justify-between gap-6 rounded-[24px] border border-lab-border bg-lab-surface p-6 sm:p-7">
+            <article className="flex h-full flex-col justify-between gap-6 rounded-2xl border border-lab-border bg-lab-surface p-6 sm:p-7">
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs text-lab-muted">
@@ -292,7 +287,7 @@ export function BentoAdvantages() {
 
           {/* Карточка 3: Автоматическая проверка геометрии (Manifold OK) */}
           <LayerReveal delay={0.14} className="lg:col-span-6">
-            <article className="flex h-full flex-col justify-between gap-6 rounded-[24px] border border-lab-border bg-lab-surface p-6 sm:p-7">
+            <article className="flex h-full flex-col justify-between gap-6 rounded-2xl border border-lab-border bg-lab-surface p-6 sm:p-7">
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs text-lab-muted">
@@ -317,7 +312,7 @@ export function BentoAdvantages() {
 
           {/* Карточка 4: Доставка по РФ через Ozon */}
           <LayerReveal delay={0.2} className="lg:col-span-6">
-            <article className="flex h-full flex-col justify-between gap-6 rounded-[24px] border border-lab-border bg-lab-surface p-6 sm:p-7">
+            <article className="flex h-full flex-col justify-between gap-6 rounded-2xl border border-lab-border bg-lab-surface p-6 sm:p-7">
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs text-lab-muted">

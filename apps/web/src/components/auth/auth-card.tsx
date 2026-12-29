@@ -257,7 +257,7 @@ export function AuthCard({ initialStep = "method", className }: AuthCardProps) {
   return (
     <div
       className={cn(
-        "w-full max-w-[400px] overflow-hidden rounded-[16px] border border-lab-border bg-lab-surface p-6 text-lab-text shadow-2xl sm:p-7",
+        "w-full max-w-[400px] overflow-hidden rounded-2xl border border-lab-border bg-lab-surface p-6 text-lab-text shadow-sm sm:p-7",
         className,
       )}
     >

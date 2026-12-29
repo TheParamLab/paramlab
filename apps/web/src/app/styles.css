@@ -8,28 +8,28 @@
 @custom-variant light (&:where(.light, .light *));
 @custom-variant auto (&:where(.auto, .auto *));
 
-/* Lab Light — тёплая «инженерная бумага» с глубоким оранжевым акцентом */
+/* Precision Industrial */
 :root,
 .light {
   color-scheme: light;
-  --brand: #e94f0d;
-  --brand-hover: #df5110;
-  --brand-soft: #c2410c;
-  --brand-action: #c2410c;
-  --brand-action-hover: #a9360a;
+  --brand: #ff570a;
+  --brand-hover: #e94a04;
+  --brand-soft: #c63d00;
+  --brand-action: #c63d00;
+  --brand-action-hover: #a93200;
   --brand-action-foreground: #ffffff;
   --brand-foreground: #1b120a;
   --brand-chip-foreground: #a53508;
-  --lab-bg: #f4f1ea;
-  --lab-surface: #fffdf8;
-  --lab-elevated: #e9e4da;
-  --lab-inset: #eee9df;
-  --lab-border: #d9d2c3;
-  --lab-border-strong: #bfb5a2;
-  --lab-text: #171b24;
-  --lab-muted: #566171;
-  --lab-accent: #e94f0d;
-  --lab-cyan: #00768f;
+  --lab-bg: #f6f7f9;
+  --lab-surface: #ffffff;
+  --lab-elevated: #e9ecf0;
+  --lab-inset: #f0f2f5;
+  --lab-border: #e2e5ea;
+  --lab-border-strong: #b7bec8;
+  --lab-text: #16181d;
+  --lab-muted: #586270;
+  --lab-accent: #ff570a;
+  --lab-cyan: #c63d00;
   --lab-ready: #087f5b;
   --ease-mechanical: cubic-bezier(0.22, 1, 0.36, 1);
   --cyan-glow: color-mix(in srgb, var(--lab-cyan) 20%, transparent);
@@ -39,55 +39,55 @@
   --blueprint-fine: color-mix(in srgb, var(--lab-border-strong) 48%, transparent);
 
   /* Семантические токены shadcn/ui */
-  --background: #f4f1ea;
-  --foreground: #171b24;
-  --card: #fffdf8;
-  --card-foreground: #171b24;
-  --popover: #fffdf8;
-  --popover-foreground: #171b24;
-  --primary: #c2410c;
+  --background: #f6f7f9;
+  --foreground: #16181d;
+  --card: #ffffff;
+  --card-foreground: #16181d;
+  --popover: #ffffff;
+  --popover-foreground: #16181d;
+  --primary: #c63d00;
   --primary-foreground: #ffffff;
-  --secondary: #e9e4da;
+  --secondary: #e9ecf0;
   --secondary-foreground: #242a35;
-  --muted: #ede8de;
-  --muted-foreground: #566171;
-  --accent: #e9e4da;
-  --accent-foreground: #171b24;
+  --muted: #f0f2f5;
+  --muted-foreground: #586270;
+  --accent: #e9ecf0;
+  --accent-foreground: #16181d;
   --destructive: #dc2626;
-  --border: #d9d2c3;
-  --input: #cfc7b7;
-  --ring: #00768f;
-  --sidebar: #f8f5ef;
-  --sidebar-foreground: #171b24;
-  --sidebar-primary: #c2410c;
+  --border: #e2e5ea;
+  --input: #c5cbd3;
+  --ring: #c63d00;
+  --sidebar: #f6f7f9;
+  --sidebar-foreground: #16181d;
+  --sidebar-primary: #c63d00;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e9e4da;
-  --sidebar-accent-foreground: #171b24;
-  --sidebar-border: #d9d2c3;
-  --sidebar-ring: #00768f;
+  --sidebar-accent: #e9ecf0;
+  --sidebar-accent-foreground: #16181d;
+  --sidebar-border: #e2e5ea;
+  --sidebar-ring: #c63d00;
 }
 
-/* Dark Engineering — исходная ночная палитра лаборатории paramlab.ru */
+/* Graphite */
 .dark {
   color-scheme: dark;
-  --brand: #ff5c1a;
+  --brand: #ff7033;
   --brand-hover: #ff7a3d;
   --brand-soft: #ff8a5c;
-  --brand-action: #c84a12;
-  --brand-action-hover: #ad3f0f;
-  --brand-action-foreground: #ffffff;
-  --brand-foreground: #0e1014;
+  --brand-action: #ff7033;
+  --brand-action-hover: #ff8855;
+  --brand-action-foreground: #101113;
+  --brand-foreground: #101113;
   --brand-chip-foreground: var(--brand);
-  --lab-bg: #0e1014;
-  --lab-surface: #161920;
-  --lab-elevated: #1e232d;
-  --lab-inset: #12151b;
-  --lab-border: #262b36;
-  --lab-border-strong: #2a3038;
-  --lab-text: #f2f4f7;
-  --lab-muted: #8a93a2;
-  --lab-accent: #ff5c1a;
-  --lab-cyan: #00d1ff;
+  --lab-bg: #101113;
+  --lab-surface: #191b1e;
+  --lab-elevated: #222529;
+  --lab-inset: #131517;
+  --lab-border: #303338;
+  --lab-border-strong: #495058;
+  --lab-text: #f5f6f7;
+  --lab-muted: #a0a7b2;
+  --lab-accent: #ff7033;
+  --lab-cyan: #ff8855;
   --lab-ready: #10b981;
   --cyan-glow: color-mix(in srgb, var(--lab-cyan) 20%, transparent);
   --cyan-glow-soft: color-mix(in srgb, var(--lab-cyan) 10%, transparent);
@@ -95,32 +95,32 @@
   --blueprint-minor: color-mix(in srgb, var(--lab-text) 13%, transparent);
   --blueprint-fine: color-mix(in srgb, var(--lab-border) 75%, transparent);
 
-  --background: #0e1014;
-  --foreground: #f2f4f7;
-  --card: #161920;
-  --card-foreground: #f2f4f7;
-  --popover: #161920;
-  --popover-foreground: #f2f4f7;
-  --primary: #c84a12;
-  --primary-foreground: #ffffff;
-  --secondary: #1e232d;
-  --secondary-foreground: #f2f4f7;
-  --muted: #161920;
-  --muted-foreground: #8a93a2;
-  --accent: #1e232d;
-  --accent-foreground: #f2f4f7;
+  --background: #101113;
+  --foreground: #f5f6f7;
+  --card: #191b1e;
+  --card-foreground: #f5f6f7;
+  --popover: #191b1e;
+  --popover-foreground: #f5f6f7;
+  --primary: #ff7033;
+  --primary-foreground: #101113;
+  --secondary: #222529;
+  --secondary-foreground: #f5f6f7;
+  --muted: #191b1e;
+  --muted-foreground: #a0a7b2;
+  --accent: #222529;
+  --accent-foreground: #f5f6f7;
   --destructive: #ef4444;
-  --border: #262b36;
-  --input: #262b36;
-  --ring: #00d1ff;
-  --sidebar: #161920;
-  --sidebar-foreground: #f2f4f7;
-  --sidebar-primary: #c84a12;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #0e1014;
-  --sidebar-accent-foreground: #f2f4f7;
-  --sidebar-border: #262b36;
-  --sidebar-ring: #00d1ff;
+  --border: #303338;
+  --input: #303338;
+  --ring: #ff8855;
+  --sidebar: #191b1e;
+  --sidebar-foreground: #f5f6f7;
+  --sidebar-primary: #ff7033;
+  --sidebar-primary-foreground: #101113;
+  --sidebar-accent: #101113;
+  --sidebar-accent-foreground: #f5f6f7;
+  --sidebar-border: #303338;
+  --sidebar-ring: #ff8855;
 }
 
 @theme inline {
@@ -165,15 +165,6 @@
     linear-gradient(to bottom, var(--blueprint-fine) 1px, transparent 1px);
   background-size: 16px 16px;
   background-position: center;
-}
-
-@utility bg-lab-glow {
-  background: radial-gradient(
-    520px circle at 50% 42%,
-    color-mix(in srgb, var(--lab-cyan) 9%, transparent),
-    color-mix(in srgb, var(--brand) 3%, transparent) 48%,
-    transparent 80%
-  );
 }
 
 @utility container {
@@ -247,6 +238,74 @@
   }
   body {
     letter-spacing: var(--tracking-normal);
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+.section-title {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .layer-reveal {
+      animation-name: part-entry;
+      animation-timeline: view();
+      animation-range-end: entry 38%;
+      animation-fill-mode: both;
+    }
+    #workflow .layer-reveal {
+      animation-name: print-entry;
+      animation-timing-function: steps(32);
+    }
+    .layer-reveal:focus-within {
+      animation-name: none;
+    }
+    @keyframes part-entry {
+      from {
+        opacity: 0.25;
+        transform: translateY(16px);
+      }
+    }
+    @keyframes print-entry {
+      from {
+        clip-path: inset(90% 0 0);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+  }
+  .studio-part {
+    animation: studio-entry 680ms var(--ease-mechanical);
+    transform: perspective(900px) rotateY(var(--tilt, 0deg));
+    transition: transform 400ms var(--ease-mechanical);
+  }
+  @keyframes studio-entry {
+    from {
+      opacity: 0;
+      transform: translateY(18px) rotate(-6deg);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .precision *,
+  .precision *::before,
+  .precision *::after {
+    transition-duration: 0s;
+    animation-duration: 0s;
+    scroll-behavior: auto;
   }
 }
 

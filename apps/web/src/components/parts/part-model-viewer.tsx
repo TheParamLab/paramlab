@@ -11,11 +11,13 @@ import type { ModelViewerHandle } from "./model-viewer-scene";
 
 export function PartModelViewer({
   mesh,
+  reveal = false,
   colorConfig = null,
   className,
   label = "Интерактивная 3D-модель",
 }: {
   mesh: ModelMesh;
+  reveal?: boolean;
   colorConfig?: PrintColorConfig | null;
   className?: string;
   label?: string;
@@ -45,6 +47,7 @@ export function PartModelViewer({
           meshBaseColors(mesh),
           printColorShaderConfig(colorConfigRef.current),
           controller.signal,
+          reveal,
         ),
       )
       .then((handle) => {
@@ -59,7 +62,7 @@ export function PartModelViewer({
       controller.abort();
       viewer.current = null;
     };
-  }, [mesh]);
+  }, [mesh, reveal]);
 
   return (
     <div

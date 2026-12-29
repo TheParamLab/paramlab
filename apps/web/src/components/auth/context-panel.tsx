@@ -33,18 +33,18 @@ const numberFmt = new Intl.NumberFormat("ru-RU");
 
 const WIREFRAME_PALETTES = {
   light: {
-    brand: "#E94F0D",
-    brandRgb: "233, 79, 13",
-    cyan: "#007B96",
-    cyanRgb: "0, 123, 150",
-    borderRgb: "191, 181, 162",
+    brand: "#FF570A",
+    brandRgb: "255, 87, 10",
+    cyan: "#586270",
+    cyanRgb: "88, 98, 112",
+    borderRgb: "183, 190, 200",
   },
   dark: {
-    brand: "#FF5C1A",
-    brandRgb: "255, 92, 26",
-    cyan: "#00D1FF",
-    cyanRgb: "0, 209, 255",
-    borderRgb: "38, 43, 54",
+    brand: "#FF7033",
+    brandRgb: "255, 112, 51",
+    cyan: "#A0A7B2",
+    cyanRgb: "160, 167, 178",
+    borderRgb: "48, 51, 56",
   },
 } as const;
 
@@ -199,7 +199,7 @@ function WireframePartCanvas({
       drawRing(rOuter, yMid, rgba(palette.cyanRgb, 0.65), 1.2);
       drawRing(rOuter, yTop, palette.cyan, 1.55);
 
-      // Внутренний посадочный канал (акцент #FF5C1A)
+      // Внутренний посадочный канал (акцент #FF7033)
       drawRing(rInner, yBottom, rgba(palette.brandRgb, 0.55), 1.15, true);
       drawRing(rInner, yTop, palette.brand, 1.5);
 
@@ -300,18 +300,6 @@ export function ContextPanel() {
       aria-label="Инженерный контекст детали и лаборатории"
       className="relative hidden min-h-dvh flex-col justify-between overflow-hidden border-l border-lab-border bg-lab-bg p-10 lg:flex xl:p-14"
     >
-      {/* Фирменная чертёжная миллиметровка (opacity: 0.06) */}
-      <div
-        aria-hidden="true"
-        className="bg-blueprint pointer-events-none absolute inset-0 opacity-[0.06]"
-      />
-
-      {/* Мягкое радиальное свечение вокруг 3D wireframe */}
-      <div
-        aria-hidden="true"
-        className="bg-lab-glow pointer-events-none absolute inset-0"
-      />
-
       {/* Медленно вращающаяся wireframe-модель детали */}
       <WireframePartCanvas draft={draft} reducedMotion={prefersReducedMotion} />
 
@@ -331,7 +319,7 @@ export function ContextPanel() {
         {draft ? (
           <div
             data-testid="draft-part-passport"
-            className="rounded-[16px] border border-lab-border bg-lab-surface/90 p-6 shadow-2xl backdrop-blur-md"
+            className="rounded-2xl border border-lab-border bg-lab-surface/90 p-6 shadow-sm backdrop-blur-md"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-lab-border pb-3.5">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-lab-ready/35 bg-lab-ready/12 px-2.5 py-1 font-mono text-xs font-medium text-lab-ready">
@@ -393,7 +381,7 @@ export function ContextPanel() {
         ) : (
           <div
             data-testid="engineering-facts-panel"
-            className="rounded-[16px] border border-lab-border bg-lab-surface/90 p-6 shadow-2xl backdrop-blur-md"
+            className="rounded-2xl border border-lab-border bg-lab-surface/90 p-6 shadow-sm backdrop-blur-md"
           >
             <div className="flex items-center justify-between border-b border-lab-border pb-3">
               <span className="font-mono text-xs font-semibold tracking-wider text-lab-cyan uppercase">

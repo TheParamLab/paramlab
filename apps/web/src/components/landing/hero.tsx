@@ -85,7 +85,6 @@ export function Hero() {
     setCatalogModalOpen,
   } = useCalculator();
 
-  const [cursorPos, setCursorPos] = useState({ x: 520, y: 320 });
   const [activeCategory, setActiveCategory] = useState<"all" | PartCategoryId>(
     "all",
   );
@@ -170,82 +169,25 @@ export function Hero() {
   }
 
   return (
-    <section
-      onPointerMove={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        setCursorPos({
-          x: event.clientX - rect.left,
-          y: event.clientY - rect.top,
-        });
-      }}
-      className="relative overflow-hidden border-b border-lab-border bg-lab-bg text-lab-text"
-    >
-      {/* Базовая чертежная миллиметровка (opacity: 0.04) */}
-      <div
-        aria-hidden="true"
-        className="bg-blueprint pointer-events-none absolute inset-0 opacity-[0.04]"
-      />
-
-      {/* Эффект светового стола: радиальная подсветка миллиметровки за курсором */}
-      <div
-        aria-hidden="true"
-        style={{
-          maskImage: `radial-gradient(480px circle at ${cursorPos.x}px ${cursorPos.y}px, black 0%, transparent 100%)`,
-          WebkitMaskImage: `radial-gradient(480px circle at ${cursorPos.x}px ${cursorPos.y}px, black 0%, transparent 100%)`,
-        }}
-        className="bg-blueprint pointer-events-none absolute inset-0 opacity-[0.1] transition-opacity duration-300"
-      />
-      <div
-        aria-hidden="true"
-        style={{
-          background: `radial-gradient(560px circle at ${cursorPos.x}px ${cursorPos.y}px, color-mix(in srgb, var(--lab-cyan) 8%, transparent), color-mix(in srgb, var(--brand) 3%, transparent) 45%, transparent 80%)`,
-        }}
-        className="pointer-events-none absolute inset-0"
-      />
-
+    <div className="border-b border-lab-border">
       <section
         id="calculator"
         tabIndex={-1}
         aria-label="Параметрический 3D-конфигуратор"
-        className="relative mx-auto max-w-7xl scroll-mt-16 px-4 pt-8 pb-16 outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan sm:px-6 lg:px-8 lg:pt-12 lg:pb-20"
+        className="mx-auto max-w-[1440px] scroll-mt-16 px-5 py-16 sm:px-8 lg:px-12 lg:py-28"
       >
-        {/* Верхняя техническая строка состояния лаборатории */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-lab-border bg-lab-surface px-3 py-1 font-mono text-xs text-lab-muted">
-            <span className="size-2 rounded-full bg-lab-ready shadow-[0_0_8px_var(--lab-ready)]" />
-            <span>PARAMETRIC CAD ENGINE v4.2</span>
-            <span className="text-lab-border">·</span>
-            <span className="text-lab-cyan">ДОПУСК ±0.1 ММ</span>
+        <h2 className="section-title">Настройте деталь</h2>
+        <p className="mt-4 mb-10 max-w-xl text-lg text-lab-muted">
+          Выберите типоразмер или задайте свои размеры. Модель и стоимость
+          обновятся сразу.
+        </p>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-7 xl:col-span-8">
+            <CadViewport3D />
           </div>
-          <div className="hidden items-center gap-4 font-mono text-xs text-lab-muted sm:flex">
-            <span>КАМЕРА: 320×320×300 ММ</span>
-            <span className="text-lab-border">/</span>
-            <span>ОТГРУЗКА: OZON</span>
-          </div>
-        </div>
-
-        {/* 12-колоночная сетка: Левая колонка (Конфигуратор) + Правая колонка (3D CAD-вьюпорт) */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-          {/* ЛЕВАЯ КОЛОНКА (6 колонок) */}
-          <div className="flex flex-col gap-6 lg:col-span-6">
-            <div className="flex flex-col gap-3">
-              <h1 className="text-3xl leading-[1.08] font-bold tracking-tight text-balance text-lab-text sm:text-4xl xl:text-[44px]">
-                Готовые CAD-модели.{" "}
-                <span className="text-lab-muted">
-                  Без индивидуального проектирования
-                </span>
-              </h1>
-              <p className="max-w-xl text-base leading-relaxed text-lab-muted">
-                Выберите изделие из библиотеки ParamLab и подберите типоразмер в
-                допустимых пределах — CAD-ядро проверит геометрию и зафиксирует
-                цену печати с точностью до{" "}
-                <span className="font-mono text-lab-cyan">0.1 мм</span>. Новые
-                модели по фото или описанию мы не создаем.
-              </p>
-            </div>
-
+          <div className="min-w-0 lg:col-span-5 xl:col-span-4">
             {/* Панель управления параметрами */}
-            <div className="flex flex-col gap-5 rounded-3xl border border-lab-border bg-lab-surface p-5 sm:p-6">
+            <div className="flex flex-col gap-5 rounded-2xl border border-lab-border bg-lab-surface p-4">
               {/* 1. Навигация по большому каталогу CAD-шаблонов + категории + быстрые типоразмеры */}
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -312,7 +254,7 @@ export function Hero() {
                   role="tablist"
                   aria-label="Выбор базового шаблона детали"
                   onKeyDown={handleTemplateKeyDown}
-                  className="grid grid-cols-2 gap-1.5 sm:grid-cols-3"
+                  className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2"
                 >
                   {visibleTemplates.map((item, idx) => {
                     const Icon = TEMPLATE_ICONS[item.id];
@@ -347,7 +289,7 @@ export function Hero() {
                 </div>
 
                 {/* Паспорт активной модели + быстрые типоразмеры */}
-                <div className="flex flex-col gap-2 rounded-[12px] border border-lab-border bg-lab-bg/80 px-3.5 py-2.5">
+                <div className="flex flex-col gap-2 rounded-xl border border-lab-border bg-lab-bg/80 px-3.5 py-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-xs font-semibold text-lab-text">
@@ -413,7 +355,7 @@ export function Hero() {
                 </div>
                 <fieldset
                   aria-label="Выбор материала печати"
-                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2"
                 >
                   {MATERIALS.map((item) => {
                     const selected = materialId === item.id;
@@ -424,7 +366,7 @@ export function Hero() {
                         aria-pressed={selected}
                         onClick={() => setMaterialId(item.id)}
                         className={cn(
-                          "flex flex-col items-start gap-1 rounded-[12px] border p-2.5 text-left transition-all duration-240 outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan",
+                          "flex flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition-all duration-240 outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan",
                           selected
                             ? "border-lab-cyan bg-lab-cyan/10 text-lab-text"
                             : "border-lab-border bg-lab-bg/60 text-lab-muted hover:border-lab-muted/40 hover:text-lab-text",
@@ -461,7 +403,7 @@ export function Hero() {
                 </div>
 
                 {"textParam" in part && part.textParam && (
-                  <div className="flex flex-col gap-2 rounded-[12px] border border-lab-cyan/40 bg-lab-bg/85 px-3.5 py-3">
+                  <div className="flex flex-col gap-2 rounded-xl border border-lab-cyan/40 bg-lab-bg/85 px-3.5 py-3">
                     <div className="flex items-center justify-between gap-2">
                       <label
                         htmlFor="param-text-input"
@@ -527,7 +469,7 @@ export function Hero() {
                   return (
                     <div
                       key={key}
-                      className="flex flex-col gap-1.5 rounded-[12px] border border-lab-border bg-lab-bg/75 px-3.5 py-2.5"
+                      className="flex flex-col gap-1.5 border-t border-lab-border pt-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <label
@@ -622,60 +564,60 @@ export function Hero() {
                         <span>min {meta.min} мм</span>
                         <span>max {meta.max} мм</span>
                       </div>
+                      {key === "d2" && (
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className={cn(
+                            "flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs transition-colors duration-240",
+                            isThinWallWarning
+                              ? "border-brand/50 bg-brand/10 text-lab-text"
+                              : "border-lab-ready/30 bg-lab-ready/10 text-lab-text",
+                          )}
+                        >
+                          {isThinWallWarning ? (
+                            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brand-soft" />
+                          ) : (
+                            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-lab-ready" />
+                          )}
+                          <div className="font-mono text-xs leading-relaxed tabular-nums">
+                            {isWallClamped ? (
+                              <span>
+                                <strong className="text-brand-soft">
+                                  Контроль тонкой стенки:
+                                </strong>{" "}
+                                внутренний канал автоматически ограничен до{" "}
+                                {clampBore(dimensions.d1, dimensions.d2)} мм
+                                (минимальная стенка 2.0 мм).
+                              </span>
+                            ) : isThinWallWarning ? (
+                              <span>
+                                <strong className="text-brand-soft">
+                                  Предупреждение CAD:
+                                </strong>{" "}
+                                расчетная стенка {rawWall.toFixed(1)} мм тоньше
+                                рекомендуемых 3.5 мм для силовых узлов.
+                                Рекомендуем полимер PA12 или PETG-CF.
+                              </span>
+                            ) : (
+                              <span>
+                                <strong className="text-lab-ready">
+                                  Геометрия валидна:
+                                </strong>{" "}
+                                расчётная толщина стенки {rawWall.toFixed(1)}{" "}
+                                мм.
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
 
-              {/* 4. Валидация параметров в реальном времени */}
-              <div
-                role="status"
-                aria-live="polite"
-                className={cn(
-                  "flex items-start gap-2.5 rounded-[12px] border px-3.5 py-2.5 text-xs transition-colors duration-240",
-                  isThinWallWarning
-                    ? "border-brand/50 bg-brand/10 text-lab-text"
-                    : "border-lab-ready/30 bg-lab-ready/10 text-lab-text",
-                )}
-              >
-                {isThinWallWarning ? (
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brand-soft" />
-                ) : (
-                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-lab-ready" />
-                )}
-                <div className="font-mono text-xs leading-relaxed tabular-nums">
-                  {isWallClamped ? (
-                    <span>
-                      <strong className="text-brand-soft">
-                        Контроль тонкой стенки:
-                      </strong>{" "}
-                      внутренний канал автоматически ограничен до{" "}
-                      {clampBore(dimensions.d1, dimensions.d2)} мм (минимальная
-                      стенка 2.0 мм).
-                    </span>
-                  ) : isThinWallWarning ? (
-                    <span>
-                      <strong className="text-brand-soft">
-                        Предупреждение CAD:
-                      </strong>{" "}
-                      расчетная стенка {rawWall.toFixed(1)} мм тоньше
-                      рекомендуемых 3.5 мм для силовых узлов. Рекомендуем
-                      полимер PA12 или PETG-CF.
-                    </span>
-                  ) : (
-                    <span>
-                      <strong className="text-lab-ready">
-                        Геометрия валидна:
-                      </strong>{" "}
-                      толщина стенки {rawWall.toFixed(1)} мм гарантирует
-                      монолитное спекание периметров без деформации.
-                    </span>
-                  )}
-                </div>
-              </div>
-
               {/* 5. Блок расчета в реальном времени + CTA */}
-              <div className="flex flex-col gap-4 rounded-2xl border border-lab-border bg-lab-bg p-4">
+              <div className="flex flex-col gap-4 border-t border-lab-border pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <span className="font-mono text-[11px] tracking-wider text-lab-muted uppercase">
@@ -729,7 +671,7 @@ export function Hero() {
                 </div>
 
                 {/* Метрики массы и времени печати */}
-                <div className="grid grid-cols-2 gap-2.5 border-t border-lab-border pt-3 font-mono text-xs tabular-nums">
+                <div className="grid grid-cols-1 gap-2.5 border-t sm:grid-cols-2 lg:grid-cols-1 border-lab-border pt-3 font-mono text-xs tabular-nums">
                   <div className="flex items-center gap-2 rounded-lg border border-lab-border/70 bg-lab-surface/60 px-3 py-2">
                     <Scale className="size-4 shrink-0 text-lab-cyan" />
                     <div>
@@ -751,32 +693,31 @@ export function Hero() {
                     </div>
                   </div>
                 </div>
-
-                {/* Главная CTA-кнопка */}
-                <button
-                  type="button"
-                  onClick={() => setOrderModalOpen(true)}
-                  className="cta-primary flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-brand-action px-6 text-base font-bold text-brand-action-foreground transition duration-240 hover:bg-brand-action-hover outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan active:scale-[0.99]"
-                >
-                  <span>Заказать печать</span>
-                  <ArrowRight className="size-4" />
-                </button>
               </div>
+              {/* Главная CTA-кнопка */}
+              <button
+                type="button"
+                onClick={() => setOrderModalOpen(true)}
+                className="cta-primary sticky bottom-3 z-10 px-3 flex min-h-13 lg:static w-full items-center justify-center gap-2.5 rounded-lg bg-brand-action text-base font-bold text-brand-action-foreground transition duration-240 hover:bg-brand-action-hover outline-none focus-visible:ring-2 focus-visible:ring-lab-cyan active:scale-[0.99]"
+              >
+                <span>
+                  Заказать печать
+                  <span className="lg:hidden">
+                    {" "}
+                    · {numberFmt.format(price.total)} ₽
+                  </span>
+                </span>
+                <ArrowRight className="size-4" />
+              </button>
             </div>
-          </div>
-
-          {/* ПРАВАЯ КОЛОНКА: Интерактивный 3D CAD-вьюпорт (6 колонок) */}
-          <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-6">
-            <CadViewport3D />
           </div>
         </div>
       </section>
-
       {/* Модальное окно каталога параметрических CAD-моделей */}
       <ModelCatalogModal />
 
       {/* Модальное окно спецификации и доставки (Ozon) */}
       <OrderSpecModal />
-    </section>
+    </div>
   );
 }

@@ -55,12 +55,12 @@ export function LandingHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-lab-border bg-lab-bg/90 text-lab-text backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
         <Logo compact />
 
         <nav
           aria-label="Разделы страницы"
-          className="hidden items-center gap-x-4 xl:flex"
+          className="hidden items-center gap-x-3 text-nowrap xl:flex"
         >
           {NAV_LINKS.map((link) => (
             <a
@@ -73,11 +73,11 @@ export function LandingHeader() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2.5">
           <ThemeToggle />
           <a
             href={APP_LINKS.cabinet}
-            className="hidden h-9 items-center gap-2 rounded-lg border border-lab-border bg-lab-surface px-3.5 text-sm font-medium text-lab-text transition-colors duration-240 hover:border-lab-muted/50 sm:inline-flex"
+            className="hidden h-9 shrink-0 items-center gap-2 rounded-lg border border-lab-border bg-lab-surface px-3.5 text-sm font-medium text-lab-text transition-colors duration-240 hover:border-lab-muted/50 sm:inline-flex"
           >
             <User className="size-4 text-lab-cyan" />
             <span>Личный кабинет</span>
@@ -109,7 +109,7 @@ export function LandingHeader() {
         >
           <nav
             aria-label="Разделы страницы"
-            className="mx-auto grid max-w-7xl gap-1 px-4 py-3 sm:grid-cols-2 sm:px-6"
+            className="mx-auto grid max-w-[1440px] gap-1 px-4 py-3 sm:grid-cols-2 sm:px-6"
           >
             {NAV_LINKS.map((link) => (
               <a
