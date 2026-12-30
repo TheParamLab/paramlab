@@ -32,7 +32,11 @@ export default function HomePage() {
           dangerouslySetInnerHTML={{ __html: jsonLd }}
         />
         <LandingHeader />
-        <main className="motion-reduce:precision">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="scroll-mt-20 motion-reduce:precision"
+        >
           <UploadHero />
           <TemplateShowcase />
           <Hero />

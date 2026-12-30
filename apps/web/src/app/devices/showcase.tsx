@@ -7,6 +7,7 @@ import { photos } from "./photos";
 export function Showcase({ home = false }: { home?: boolean }) {
   return (
     <section
+      id={home ? "devices" : undefined}
       className={
         home ? "mx-auto max-w-360 px-5 py-16 sm:px-8 lg:px-12 lg:py-28" : ""
       }
