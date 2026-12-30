@@ -49,7 +49,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { formatNumber, formatRub } from "~/lib/format";
 import { client, orpc } from "~/orpc/react";
@@ -328,8 +334,8 @@ export function CheckoutExperience({
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-500"
-              style={{ width: `${progress}%` }}
+              className="h-full w-(--checkout-progress) rounded-full bg-primary transition-[width] duration-500"
+              style={{ "--checkout-progress": `${progress}%` } as CSSProperties}
             />
           </div>
           <ol className="grid gap-2 sm:grid-cols-3">

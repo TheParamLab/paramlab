@@ -32,7 +32,7 @@ export default function HomePage() {
           dangerouslySetInnerHTML={{ __html: jsonLd }}
         />
         <LandingHeader />
-        <main className="precision">
+        <main className="motion-reduce:precision">
           <UploadHero />
           <TemplateShowcase />
           <Hero />

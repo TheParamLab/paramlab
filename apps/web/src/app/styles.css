@@ -143,6 +143,55 @@
   --color-lab-accent: var(--lab-accent);
   --color-lab-cyan: var(--lab-cyan);
   --color-lab-ready: var(--lab-ready);
+  --animate-funnel-stream: funnel-stream 0.48s linear infinite;
+  --animate-funnel-ripple: funnel-ripple 0.84s ease-out infinite;
+  --animate-roy-ripple: roy-ripple 1.4s ease-out 3 both;
+  --animate-roy-draw: roy-draw 0.85s ease-out;
+  --animate-roy-reveal: roy-reveal 0.35s 0.2s ease-out backwards;
+}
+
+@keyframes funnel-stream {
+  to {
+    stroke-dashoffset: -108;
+  }
+}
+
+@keyframes funnel-ripple {
+  from {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@keyframes roy-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+@keyframes roy-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes roy-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 /* Чертежная миллиметровка (световой стол). */
@@ -179,56 +228,62 @@
 }
 
 /* Спокойная тактильная CTA-кнопка без движущихся бликов */
-.cta-primary {
+@utility cta-primary {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
 
 /* Тактильный инженерный слайдер */
-.lab-slider {
+@utility lab-slider {
   -webkit-appearance: none;
   appearance: none;
-  background: transparent;
+  background: linear-gradient(
+    to right,
+    var(--brand) 0%,
+    var(--brand) var(--slider-percent, 0%),
+    var(--lab-border) var(--slider-percent, 0%),
+    var(--lab-border) 100%
+  );
   cursor: pointer;
-}
 
-.lab-slider::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 9999px;
-}
+  &::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+  }
 
-.lab-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 18px;
-  width: 14px;
-  margin-top: -6px;
-  border-radius: 4px;
-  background: var(--brand);
-  border: 1.5px solid color-mix(in srgb, var(--lab-text) 72%, transparent);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--lab-text) 22%, transparent);
-  transition:
-    transform 240ms var(--ease-mechanical),
-    background-color 240ms var(--ease-mechanical),
-    box-shadow 240ms var(--ease-mechanical);
-}
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 18px;
+    width: 14px;
+    margin-top: -6px;
+    border-radius: 4px;
+    background: var(--brand);
+    border: 1.5px solid color-mix(in srgb, var(--lab-text) 72%, transparent);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--lab-text) 22%, transparent);
+    transition:
+      transform 240ms var(--ease-mechanical),
+      background-color 240ms var(--ease-mechanical),
+      box-shadow 240ms var(--ease-mechanical);
+  }
 
-.lab-slider:hover::-webkit-slider-thumb,
-.lab-slider:focus-visible::-webkit-slider-thumb {
-  transform: scale(1.1);
-  background: var(--brand-hover);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--lab-text) 26%, transparent);
-}
+  &:hover::-webkit-slider-thumb,
+  &:focus-visible::-webkit-slider-thumb {
+    transform: scale(1.1);
+    background: var(--brand-hover);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--lab-text) 26%, transparent);
+  }
 
-.lab-slider::-moz-range-thumb {
-  height: 18px;
-  width: 14px;
-  border-radius: 4px;
-  background: var(--brand);
-  border: 1.5px solid color-mix(in srgb, var(--lab-text) 72%, transparent);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--lab-text) 22%, transparent);
-  transition:
-    transform 240ms var(--ease-mechanical),
-    background-color 240ms var(--ease-mechanical);
+  &::-moz-range-thumb {
+    height: 18px;
+    width: 14px;
+    border-radius: 4px;
+    background: var(--brand);
+    border: 1.5px solid color-mix(in srgb, var(--lab-text) 72%, transparent);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--lab-text) 22%, transparent);
+    transition:
+      transform 240ms var(--ease-mechanical),
+      background-color 240ms var(--ease-mechanical);
+  }
 }
 
 @layer base {
@@ -247,7 +302,7 @@
   }
 }
 
-.section-title {
+@utility section-title {
   font-size: clamp(2rem, 4vw, 3.5rem);
   line-height: 1.08;
   font-weight: 600;
@@ -255,57 +310,60 @@
   text-wrap: balance;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .layer-reveal {
-      animation-name: part-entry;
-      animation-timeline: view();
-      animation-range-end: entry 38%;
-      animation-fill-mode: both;
-    }
-    .print-sample {
-      animation: print-entry steps(48) both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 45%;
-    }
-    .layer-reveal:focus-within {
-      animation-name: none;
-    }
-    @keyframes part-entry {
-      from {
-        opacity: 0.25;
-        transform: translateY(16px);
-      }
-    }
-    @keyframes print-entry {
-      from {
-        clip-path: inset(100% 0 0);
-      }
-      to {
-        clip-path: inset(0);
-      }
-    }
-  }
-  .studio-part {
-    animation: studio-entry 680ms var(--ease-mechanical);
-    transform: perspective(900px) rotateY(var(--tilt, 0deg));
-    transition: transform 400ms var(--ease-mechanical);
-  }
-  @keyframes studio-entry {
-    from {
-      opacity: 0;
-      transform: translateY(18px) rotate(-6deg);
-    }
+@utility layer-reveal {
+  animation-name: part-entry;
+  animation-timeline: view();
+  animation-range-start: entry var(--layer-reveal-start, 0%);
+  animation-range-end: entry 38%;
+  animation-fill-mode: both;
+
+  &:focus-within {
+    animation-name: none;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .precision *,
-  .precision *::before,
-  .precision *::after {
+@utility print-sample {
+  animation: print-entry steps(48) both;
+  animation-timeline: view();
+  animation-range: entry 10% cover 45%;
+}
+
+@utility studio-part {
+  animation: studio-entry 680ms var(--ease-mechanical);
+  transform: perspective(900px) rotateY(var(--tilt, 0deg));
+  transition: transform 400ms var(--ease-mechanical);
+}
+
+@utility precision {
+  & *,
+  & *::before,
+  & *::after {
     transition-duration: 0s;
     animation-duration: 0s;
     scroll-behavior: auto;
+  }
+}
+
+@keyframes part-entry {
+  from {
+    opacity: 0.25;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes print-entry {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes studio-entry {
+  from {
+    opacity: 0;
+    transform: translateY(18px) rotate(-6deg);
   }
 }
 
