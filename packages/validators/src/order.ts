@@ -43,6 +43,15 @@ export const createPartSchema = z.object({
 
 export type CreatePartInput = z.input<typeof createPartSchema>;
 
+/** Цвета печати по умолчанию, которые клиент задает детали в библиотеке. */
+export const updatePartSchema = z.object({
+  id: z.uuid(),
+  colorConfig: printColorConfigSchema.nullable(),
+});
+
+/** Максимальная длина комментария клиента к заказу. */
+export const ORDER_COMMENT_MAX_LENGTH = 1000;
+
 /** Ozon доставляет только на российский мобильный номер +79XXXXXXXXX. */
 export const recipientPhoneSchema = z
   .string()
@@ -67,6 +76,12 @@ export const createOrderSchema = z.object({
   recipientPhone: recipientPhoneSchema,
   deliveryPointId: z.string().min(1).max(32),
   colorConfig: printColorConfigSchema.nullable().default(null),
+  comment: z
+    .string()
+    .trim()
+    .max(ORDER_COMMENT_MAX_LENGTH)
+    .nullable()
+    .default(null),
 });
 
 /**

@@ -2,7 +2,16 @@
 
 import type { RouterOutputs } from "@paramlab/api";
 import { paths } from "@paramlab/config";
-import { Badge, Button, cn, Input, Label, Spinner, toast } from "@paramlab/ui";
+import {
+  Badge,
+  Button,
+  cn,
+  Input,
+  Label,
+  Spinner,
+  Textarea,
+  toast,
+} from "@paramlab/ui";
 import {
   calcPartPrice,
   defaultPrintColorConfig,
@@ -11,6 +20,7 @@ import {
   INSTANT_MATERIALS,
   type InstantMaterialId,
   normalizeRecipientPhone,
+  ORDER_COMMENT_MAX_LENGTH,
   ORDER_QUANTITY,
   PRINT_LAYER_HEIGHT_MM,
   type PrintColorConfig,
@@ -132,8 +142,12 @@ export function CheckoutExperience({
     clampQuantity(initialQuantity ?? part.lastOrder?.quantity ?? 1),
   );
   const [colorConfig, setColorConfig] = useState<PrintColorConfig>(
-    () => part.lastOrder?.colorConfig ?? defaultPrintColorConfig(),
+    () =>
+      part.lastOrder?.colorConfig ??
+      part.colorConfig ??
+      defaultPrintColorConfig(),
   );
+  const [comment, setComment] = useState("");
   const model = usePartModel(part);
   const [recipientName, setRecipientName] = useState("");
   const [phoneInput, setPhoneInput] = useState("");
@@ -210,7 +224,7 @@ export function CheckoutExperience({
     : null;
   const orderInput =
     checkoutInput && colorConfigValid
-      ? { ...checkoutInput, colorConfig }
+      ? { ...checkoutInput, colorConfig, comment: comment.trim() || null }
       : null;
   const quote = useQuery({
     ...orpc.order.quote.queryOptions({
@@ -518,6 +532,27 @@ export function CheckoutExperience({
                     ))}
                   </div>
                 </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="checkout-comment">Комментарий к заказу</Label>
+                  <span className="text-xs text-muted-foreground">
+                    необязательно
+                  </span>
+                </div>
+                <Textarea
+                  id="checkout-comment"
+                  rows={3}
+                  maxLength={ORDER_COMMENT_MAX_LENGTH}
+                  placeholder="Например: рельеф печатать контрастным цветом, резьбу не калибровать"
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Пожелания к печати и упаковке — комментарий увидит
+                  производство.
+                </p>
               </div>
             </div>
           </section>

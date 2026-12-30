@@ -23,21 +23,23 @@ import {
 } from "@paramlab/ui";
 import {
   calcPartPrice,
+  getFilamentColor,
   getMaterial,
   type InstantMaterialId,
   ORDER_QUANTITY,
   partMassFor,
+  sortedLayerChanges,
   toInstantMaterialId,
 } from "@paramlab/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FileBox, Minus, Plus, Repeat, Trash2 } from "lucide-react";
+import { FileBox, Minus, Palette, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { formatNumber, formatRub } from "~/lib/format";
 import { orpc } from "~/orpc/react";
 import { MaterialSelect } from "./material-select";
-import { PartFileModelViewer } from "./part-file-model-viewer";
+import { PartColorSettings } from "./part-color-settings";
 
 type Part = RouterOutputs["part"]["list"][number];
 
@@ -52,7 +54,7 @@ export function PartCard({ part }: { part: Part }) {
   const [quantity, setQuantity] = useState(() =>
     clampQuantity(part.lastOrder?.quantity ?? 1),
   );
-  const [viewerOpen, setViewerOpen] = useState(false);
+  const [colorsOpen, setColorsOpen] = useState(false);
   const checkoutHref = paths.checkout.byId(part.id, { materialId, quantity });
 
   // Масса зависит от плотности пластика — как и на сервере при оформлении.
@@ -96,7 +98,7 @@ export function PartCard({ part }: { part: Part }) {
           <button
             type="button"
             aria-label={`Открыть 3D-модель детали «${part.name}»`}
-            onClick={() => setViewerOpen(true)}
+            onClick={() => setColorsOpen(true)}
             className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
           >
             <FileBox className="size-10" />
@@ -121,7 +123,43 @@ export function PartCard({ part }: { part: Part }) {
               {size ? `${size} · ` : ""}
               {formatNumber(massGrams)} г
             </p>
+            {part.colorConfig && (
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <span
+                    aria-hidden
+                    className="size-2.5 rounded-full border border-black/15"
+                    style={{
+                      backgroundColor: getFilamentColor(
+                        part.colorConfig.baseColor,
+                      ).hex,
+                    }}
+                  />
+                  {sortedLayerChanges(part.colorConfig).map((change) => (
+                    <span
+                      key={change.layer}
+                      aria-hidden
+                      className="size-2.5 rounded-full border border-black/15"
+                      style={{
+                        backgroundColor: getFilamentColor(change.color).hex,
+                      }}
+                    />
+                  ))}
+                </span>
+                {getFilamentColor(part.colorConfig.baseColor).name}
+                {part.colorConfig.layerChanges.length > 0 &&
+                  ` · ${part.colorConfig.layerChanges.length} смен(а) цвета`}
+              </p>
+            )}
           </div>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Цвета печати детали «${part.name}»`}
+            onClick={() => setColorsOpen(true)}
+          >
+            <Palette />
+          </Button>
           <AlertDialog>
             <AlertDialogTrigger
               render={
@@ -236,21 +274,16 @@ export function PartCard({ part }: { part: Part }) {
         </div>
       </div>
 
-      <Sheet open={viewerOpen} onOpenChange={setViewerOpen}>
-        <SheetContent className="w-full sm:max-w-2xl">
+      <Sheet open={colorsOpen} onOpenChange={setColorsOpen}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
           <SheetHeader>
             <SheetTitle>{part.name}</SheetTitle>
             <SheetDescription>
-              Интерактивный просмотр исходной модели.
+              Цвета печати по умолчанию: модель перекрашивается сразу.
             </SheetDescription>
           </SheetHeader>
           <div className="px-4 pb-4">
-            {viewerOpen && (
-              <PartFileModelViewer
-                part={part}
-                label={`3D-модель детали «${part.name}»`}
-              />
-            )}
+            {colorsOpen && <PartColorSettings part={part} />}
           </div>
         </SheetContent>
       </Sheet>

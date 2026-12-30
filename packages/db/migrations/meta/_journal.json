@@ -64,6 +64,13 @@
       "when": 1798524579707,
       "tag": "0008_order_item_color_config",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798577094102,
+      "tag": "0009_order_comment_part_colors",
+      "breakpoints": true
     }
   ]
 }

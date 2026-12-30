@@ -335,6 +335,14 @@ export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
             </span>
           </div>
         </div>
+        {order.comment && (
+          <div className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+            <p className="font-medium">Комментарий к заказу</p>
+            <p className="mt-0.5 whitespace-pre-wrap text-xs text-muted-foreground">
+              {order.comment}
+            </p>
+          </div>
+        )}
         {order.deliveryPointAddress && (
           <div className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm">
             <p className="font-medium">

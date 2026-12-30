@@ -106,6 +106,7 @@ export const create = protectedProcedure
           deliveryCity: point.city,
           recipientPhone,
           recipientName: input.recipientName,
+          comment: input.comment || null,
           deliveryEtaDays: resolved.deliveryEtaDays,
           parcelDimensions: resolved.parcelDimensions,
           paymentProvider,

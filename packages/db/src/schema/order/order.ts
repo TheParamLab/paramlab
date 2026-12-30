@@ -38,6 +38,8 @@ export const Order = pgTable(
     /** Телефон строго +7XXXXXXXXXX — его проверяет Ozon перед доставкой. */
     recipientPhone: t.varchar({ length: 16 }),
     recipientName: t.varchar({ length: 120 }),
+    /** Комментарий клиента для производства (пожелания к печати). */
+    comment: t.text(),
     deliveryEtaDays: t.integer(),
     /** Габариты и вес посылки, использованные при расчете доставки. */
     parcelDimensions: t.jsonb().$type<{
