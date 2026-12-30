@@ -2,7 +2,7 @@
 
 import { cn, useTheme } from "@paramlab/ui";
 import { Box, Grid3X3, Layers, Pause, Play, RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import {
   useCalculator,
   type ViewportRenderMode,
@@ -31,6 +31,7 @@ interface Face3D {
   isTop?: boolean;
   isInner?: boolean;
   isAccent?: boolean;
+  isContext?: boolean;
 }
 
 interface Callout3D {
@@ -82,7 +83,12 @@ function quadFace(
   v1: Vec3,
   v2: Vec3,
   v3: Vec3,
-  opts?: { isTop?: boolean; isInner?: boolean; isAccent?: boolean },
+  opts?: {
+    isTop?: boolean;
+    isInner?: boolean;
+    isAccent?: boolean;
+    isContext?: boolean;
+  },
 ): Face3D {
   const n = normalize(cross(sub(v1, v0), sub(v3, v0)));
   const centerY = (v0.y + v1.y + v2.y + v3.y) * 0.25;
@@ -93,6 +99,7 @@ function quadFace(
     isTop: opts?.isTop,
     isInner: opts?.isInner,
     isAccent: opts?.isAccent,
+    isContext: opts?.isContext,
   };
 }
 
@@ -143,7 +150,7 @@ function addBoxWall(
   y1: number,
   z0: number,
   z1: number,
-  opts?: { isAccent?: boolean },
+  opts?: { isAccent?: boolean; isContext?: boolean },
 ) {
   const b00: Vec3 = { x: x0, y: y0, z: z0 };
   const b10: Vec3 = { x: x1, y: y0, z: z0 };
@@ -161,6 +168,36 @@ function addBoxWall(
   faces.push(quadFace(b00, b01, t01, t00, opts)); // left -X
   faces.push(quadFace(t01, t11, t10, t00, { isTop: true, ...opts })); // top +Y
   faces.push(quadFace(b00, b10, b11, b01, opts)); // bottom -Y
+}
+
+function addYZPrism(
+  faces: Face3D[],
+  x0: number,
+  x1: number,
+  profile: readonly [
+    Pick<Vec3, "y" | "z">,
+    Pick<Vec3, "y" | "z">,
+    Pick<Vec3, "y" | "z">,
+    Pick<Vec3, "y" | "z">,
+  ],
+  opts?: { isAccent?: boolean },
+) {
+  const at = (x: number, p: Pick<Vec3, "y" | "z">): Vec3 => ({
+    x,
+    y: p.y,
+    z: p.z,
+  });
+  const [p0, p1, p2, p3] = profile;
+
+  faces.push(quadFace(at(x0, p0), at(x0, p1), at(x0, p2), at(x0, p3), opts));
+  faces.push(quadFace(at(x1, p3), at(x1, p2), at(x1, p1), at(x1, p0), opts));
+
+  for (let i = 0; i < profile.length; i++) {
+    const a = profile[i];
+    const b = profile[(i + 1) % profile.length];
+    if (!a || !b) continue;
+    faces.push(quadFace(at(x0, a), at(x1, a), at(x1, b), at(x0, b), opts));
+  }
 }
 
 function addTriangularRib(
@@ -932,11 +969,60 @@ function buildGeometry(
   const y0 = -halfH;
   const y1 = halfH;
   const floorY = y0 + Math.min(5, h * 0.16);
+  const ventCount =
+    partType === "din-box" ? Math.max(3, Math.min(5, Math.floor(d1 / 32))) : 0;
+  const ventLen = Math.min(16, Math.max(9, d1 * 0.13));
+  const ventH = Math.min(2.8, Math.max(1.8, h * 0.045));
+  const ventY = y0 + Math.max(7, h * 0.34);
+  const ventSpan = d1 * 0.56;
+  const ventSlots =
+    ventCount > 0
+      ? Array.from({ length: ventCount }, (_, i) => {
+          const x =
+            ventCount === 1
+              ? 0
+              : -ventSpan / 2 + (i / (ventCount - 1)) * ventSpan;
+          return { x0: x - ventLen / 2, x1: x + ventLen / 2 };
+        })
+      : [];
+  const hasVents =
+    ventSlots.length > 0 && ventY > floorY + 2 && ventY + ventH < y1 - 2;
 
   // Дно
   addBoxWall(faces, -halfL, halfL, y0, floorY, -halfW, halfW);
   // 4 стенки корпуса
-  addBoxWall(faces, -halfL, halfL, floorY, y1, halfW - wall, halfW);
+  if (hasVents) {
+    addBoxWall(faces, -halfL, halfL, floorY, ventY, halfW - wall, halfW);
+    addBoxWall(faces, -halfL, halfL, ventY + ventH, y1, halfW - wall, halfW);
+    let segmentX0 = -halfL;
+    for (const slot of ventSlots) {
+      if (slot.x0 > segmentX0) {
+        addBoxWall(
+          faces,
+          segmentX0,
+          slot.x0,
+          ventY,
+          ventY + ventH,
+          halfW - wall,
+          halfW,
+        );
+      }
+      segmentX0 = Math.max(segmentX0, slot.x1);
+    }
+    if (segmentX0 < halfL) {
+      addBoxWall(
+        faces,
+        segmentX0,
+        halfL,
+        ventY,
+        ventY + ventH,
+        halfW - wall,
+        halfW,
+      );
+    }
+  } else {
+    addBoxWall(faces, -halfL, halfL, floorY, y1, halfW - wall, halfW);
+  }
   addBoxWall(faces, -halfL, halfL, floorY, y1, -halfW, -halfW + wall);
   addBoxWall(
     faces,
@@ -997,27 +1083,106 @@ function buildGeometry(
     halfW - wall,
   );
 
-  // Монтажные уши по бокам корпуса
-  const earW = 9;
-  const earThickness = Math.min(5, h * 0.16);
-  addBoxWall(
-    faces,
-    -halfL - earW,
-    -halfL,
-    y0,
-    y0 + earThickness,
-    -halfW * 0.45,
-    halfW * 0.45,
-  );
-  addBoxWall(
-    faces,
-    halfL,
-    halfL + earW,
-    y0,
-    y0 + earThickness,
-    -halfW * 0.45,
-    halfW * 0.45,
-  );
+  const dinRailHalfW = 17.5;
+  const dinDepth = 10.2;
+  const dinBottomY = y0 - dinDepth;
+  const dinBaseBottomY = y0 - 2.4;
+  const dinTabBottomY = dinBottomY - 1.8;
+  const dinClipLen = Math.min(22, Math.max(14, d1 * 0.18));
+  const dinClipInset = Math.min(8, Math.max(4, d1 * 0.05));
+  const dinClipCenter = Math.max(0, halfL - dinClipInset - dinClipLen / 2);
+  const hookZ0 = -dinRailHalfW;
+  const hookZ1 = hookZ0 + 2.6;
+  const hookFootZ1 = -dinRailHalfW + 8.2;
+  const latchTopZ = dinRailHalfW - 8.2;
+  const latchBottomZ = dinRailHalfW - 2.4;
+
+  if (partType === "din-box") {
+    for (const side of [-1, 1]) {
+      const cx = side * dinClipCenter;
+      const x0 = cx - dinClipLen / 2;
+      const x1 = cx + dinClipLen / 2;
+
+      addBoxWall(
+        faces,
+        x0,
+        x1,
+        dinBaseBottomY,
+        y0 + 0.3,
+        -dinRailHalfW,
+        dinRailHalfW,
+      );
+
+      addBoxWall(faces, x0, x1, dinBottomY, dinBaseBottomY, hookZ0, hookZ1);
+      addBoxWall(faces, x0, x1, dinBottomY, y0 - 4.8, hookZ1, hookFootZ1);
+
+      addYZPrism(faces, x0, x1, [
+        { y: dinBaseBottomY, z: latchTopZ },
+        { y: dinBottomY, z: latchBottomZ },
+        { y: dinBottomY, z: dinRailHalfW },
+        { y: dinBaseBottomY, z: dinRailHalfW - 2 },
+      ]);
+      addBoxWall(
+        faces,
+        x0 + dinClipLen * 0.24,
+        x1 - dinClipLen * 0.24,
+        dinTabBottomY,
+        dinBottomY,
+        dinRailHalfW - 2.8,
+        dinRailHalfW + 1.2,
+      );
+    }
+
+    const railLen = d1 + Math.min(30, Math.max(16, d1 * 0.22));
+    const railTopY = dinBaseBottomY - 0.15;
+    const railBottomY = railTopY - 7.5;
+    const railX0 = -railLen / 2;
+    const railX1 = railLen / 2;
+    addBoxWall(faces, railX0, railX1, railBottomY + 2, railTopY, -7.5, 7.5, {
+      isContext: true,
+    });
+    addBoxWall(
+      faces,
+      railX0,
+      railX1,
+      railBottomY,
+      railBottomY + 2,
+      -dinRailHalfW,
+      -7.5,
+      { isContext: true },
+    );
+    addBoxWall(
+      faces,
+      railX0,
+      railX1,
+      railBottomY,
+      railBottomY + 2,
+      7.5,
+      dinRailHalfW,
+      { isContext: true },
+    );
+  } else {
+    const earW = 9;
+    const earThickness = Math.min(5, h * 0.16);
+    addBoxWall(
+      faces,
+      -halfL - earW,
+      -halfL,
+      y0,
+      y0 + earThickness,
+      -halfW * 0.45,
+      halfW * 0.45,
+    );
+    addBoxWall(
+      faces,
+      halfL,
+      halfL + earW,
+      y0,
+      y0 + earThickness,
+      -halfW * 0.45,
+      halfW * 0.45,
+    );
+  }
 
   const callouts: Callout3D[] = [
     {
@@ -1048,9 +1213,32 @@ function buildGeometry(
 
   return {
     faces,
-    minY: y0,
+    minY: partType === "din-box" ? dinTabBottomY : y0,
     maxY: y1,
     callouts,
+    layerContoursAtY: (y) => {
+      if (y < y0) {
+        return [-1, 1].map((side) => {
+          const cx = side * dinClipCenter;
+          const x0 = cx - dinClipLen / 2;
+          const x1 = cx + dinClipLen / 2;
+          return [
+            { x: x0, z: -dinRailHalfW },
+            { x: x1, z: -dinRailHalfW },
+            { x: x1, z: dinRailHalfW },
+            { x: x0, z: dinRailHalfW },
+          ];
+        });
+      }
+      return [
+        [
+          { x: -halfL, z: -halfW },
+          { x: halfL, z: -halfW },
+          { x: halfL, z: halfW },
+          { x: -halfL, z: halfW },
+        ],
+      ];
+    },
     isBoxy: true,
     halfL,
     halfW,
@@ -1151,6 +1339,7 @@ const CANVAS_PALETTES = {
     borderRgb: "183, 190, 200",
     wireframeFill: "rgba(255, 255, 255, 0.48)",
     accentFace: "rgb(233, 236, 240)",
+    contextFace: "rgb(148, 156, 164)",
   },
   dark: {
     bg: "#101113",
@@ -1167,6 +1356,7 @@ const CANVAS_PALETTES = {
     borderRgb: "48, 51, 56",
     wireframeFill: "rgba(16, 17, 19, 0.32)",
     accentFace: "rgb(25, 27, 30)",
+    contextFace: "rgb(118, 126, 136)",
   },
 } as const;
 
@@ -1450,6 +1640,7 @@ export function CadViewport3D() {
       const lightDir = normalize({ x: -0.45, y: 0.75, z: 0.55 });
       const preparedFaces = geometry.faces
         .map((face) => {
+          if (face.isContext && isPrinting) return null;
           const clipped = shouldClip
             ? clipFaceAtY(face, activeCutY)
             : [...face.vertices];
@@ -1496,28 +1687,32 @@ export function CadViewport3D() {
           ctx.lineWidth = 1;
           ctx.stroke();
         } else if (renderMode === "layers") {
-          ctx.fillStyle = item.face.isAccent
-            ? canvasPalette.accentFace
-            : shadeColor(
-                material,
-                item.intensity * 0.85,
-                item.face.isTop,
-                item.face.isInner,
-              );
+          ctx.fillStyle = item.face.isContext
+            ? canvasPalette.contextFace
+            : item.face.isAccent
+              ? canvasPalette.accentFace
+              : shadeColor(
+                  material,
+                  item.intensity * 0.85,
+                  item.face.isTop,
+                  item.face.isInner,
+                );
           ctx.fill();
           ctx.strokeStyle = rgba(canvasPalette.brandRgb, 0.42);
           ctx.lineWidth = 0.9;
           ctx.stroke();
         } else {
           // Solid режим
-          ctx.fillStyle = item.face.isAccent
-            ? canvasPalette.accentFace
-            : shadeColor(
-                material,
-                item.intensity,
-                item.face.isTop,
-                item.face.isInner,
-              );
+          ctx.fillStyle = item.face.isContext
+            ? canvasPalette.contextFace
+            : item.face.isAccent
+              ? canvasPalette.accentFace
+              : shadeColor(
+                  material,
+                  item.intensity,
+                  item.face.isTop,
+                  item.face.isInner,
+                );
           ctx.fill();
           ctx.strokeStyle = item.face.isAccent
             ? rgba(canvasPalette.cyanRgb, 0.32)
@@ -1910,8 +2105,12 @@ export function CadViewport3D() {
           </div>
           <div className="h-1 w-32 overflow-hidden rounded-full bg-lab-border">
             <div
-              className="h-full bg-brand transition-[width] duration-150"
-              style={{ width: `${Math.round(printProgress * 100)}%` }}
+              className="h-full w-(--print-progress) bg-brand transition-[width] duration-150"
+              style={
+                {
+                  "--print-progress": `${Math.round(printProgress * 100)}%`,
+                } as CSSProperties
+              }
             />
           </div>
         </div>

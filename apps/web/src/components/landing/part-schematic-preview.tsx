@@ -228,6 +228,28 @@ export function PartSchematicPreview({
               fill="var(--lab-bg)"
               stroke="var(--brand)"
             />
+            {partType === "din-box" && (
+              <g>
+                <polygon
+                  points="84,97 122,111 160,97 160,106 122,120 84,106"
+                  fill="color-mix(in srgb, var(--lab-cyan) 18%, transparent)"
+                  stroke="var(--lab-cyan)"
+                  strokeWidth="1.2"
+                />
+                <polygon
+                  points="92,95 105,100 105,112 96,108 92,103"
+                  fill="var(--lab-inset)"
+                  stroke="var(--brand)"
+                  strokeWidth="1.3"
+                />
+                <polygon
+                  points="139,101 152,96 152,108 143,113 139,109"
+                  fill="var(--lab-inset)"
+                  stroke="var(--brand)"
+                  strokeWidth="1.3"
+                />
+              </g>
+            )}
           </g>
         )}
 
