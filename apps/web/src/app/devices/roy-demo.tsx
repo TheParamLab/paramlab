@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@paramlab/ui";
 import {
   Activity,
   BatteryWarning,
@@ -11,9 +12,8 @@ import {
   WifiOff,
 } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import car from "./roy-car.webp";
-import styles from "./roy-demo.module.css";
 
 const events = [
   {
@@ -96,7 +96,10 @@ export function RoyDemo() {
         Выберите событие или отключите связь в демо. Все показания условные,
         сообщения никуда не отправляются.
       </p>
-      <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#0e1318] text-white">
+      <div
+        className="overflow-hidden rounded-3xl border border-white/10 bg-[#0e1318] text-white"
+        style={{ "--roy-color": current.color } as CSSProperties}
+      >
         <div className="flex flex-wrap items-center gap-2 border-b border-white/10 p-3 sm:p-5">
           {events.map(({ label, icon: ButtonIcon, color }, i) => (
             <button
@@ -107,12 +110,11 @@ export function RoyDemo() {
                 select(i);
                 replay((n) => n + 1);
               }}
-              style={
-                selected === i
-                  ? { color: "#101316", backgroundColor: color }
-                  : undefined
-              }
-              className="flex min-h-11 grow cursor-pointer items-center justify-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-medium hover:bg-white/20 sm:grow-0 sm:px-5 sm:text-base"
+              style={{ "--event-color": color } as CSSProperties}
+              className={cn(
+                "flex min-h-11 grow cursor-pointer items-center justify-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-medium hover:bg-white/20 sm:grow-0 sm:px-5 sm:text-base",
+                selected === i && "bg-(--event-color) text-[#101316]",
+              )}
             >
               <ButtonIcon size={18} />
               {label}
@@ -138,10 +140,7 @@ export function RoyDemo() {
               sizes="(min-width:1024px) 700px,100vw"
               className="w-full"
             />
-            <span
-              style={{ color: current.color }}
-              className="absolute top-4 left-4 flex items-center gap-2 text-xs font-medium sm:top-6 sm:left-6 sm:text-base"
-            >
+            <span className="absolute top-4 left-4 flex items-center gap-2 text-xs font-medium text-(--roy-color) sm:top-6 sm:left-6 sm:text-base">
               <Icon size={18} />
               {event ? event.label : "Под охраной"}
             </span>
@@ -166,12 +165,13 @@ export function RoyDemo() {
             {event && (
               <span
                 key={run}
-                className={styles.marker}
-                style={{
-                  left: `${event.x}%`,
-                  top: `${event.y}%`,
-                  color: event.color,
-                }}
+                className="absolute top-(--marker-y) left-(--marker-x) grid size-10 -translate-1/2 place-items-center rounded-full border-2 border-current bg-[#101316] text-(--roy-color) shadow-[0_0_32px_currentColor] before:absolute before:inset-0 before:rounded-full before:border-2 before:border-current after:absolute after:inset-0 after:rounded-full after:border-2 after:border-current motion-safe:before:animate-roy-ripple motion-safe:before:content-[''] motion-safe:after:animate-roy-ripple motion-safe:after:content-[''] motion-safe:after:[animation-delay:.4s]"
+                style={
+                  {
+                    "--marker-x": `${event.x}%`,
+                    "--marker-y": `${event.y}%`,
+                  } as CSSProperties
+                }
               >
                 <Icon size={20} />
               </span>
@@ -189,10 +189,7 @@ export function RoyDemo() {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm text-zinc-300">{current.sensor}</span>
-              <strong
-                className="text-2xl tabular-nums"
-                style={{ color: current.color }}
-              >
+              <strong className="text-2xl text-(--roy-color) tabular-nums">
                 {current.value}
               </strong>
             </div>
@@ -209,11 +206,11 @@ export function RoyDemo() {
               />
               <polyline
                 key={`${run}-${selected}`}
-                className={styles.trace}
+                className="motion-safe:animate-roy-draw motion-safe:[stroke-dasharray:1]"
                 points={current.trace}
                 fill="none"
                 pathLength="1"
-                stroke={current.color}
+                stroke="var(--roy-color)"
                 strokeWidth="2.5"
                 strokeLinejoin="round"
               />
@@ -222,7 +219,10 @@ export function RoyDemo() {
               <span>{current.start}</span>
               {current.end}
             </div>
-            <div key={`${run}-${online}-${selected}`} className={styles.notice}>
+            <div
+              key={`${run}-${online}-${selected}`}
+              className="mt-5 min-h-[170px] rounded-2xl bg-[#1c232b] p-[18px] motion-safe:animate-roy-reveal"
+            >
               <p className="flex items-center gap-2 text-xs font-medium text-zinc-300">
                 <Send size={14} />
                 {!online

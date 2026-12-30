@@ -1,6 +1,12 @@
 "use client";
 import { Play, Square, Volume2, VolumeX } from "lucide-react";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { litres, type Reading, reading } from "./funnel-meter";
 import type { createViewer } from "./funnel-scene";
 
@@ -89,16 +95,19 @@ export function FunnelControl({
     tick();
   }
   const disabled = active && state.time >= state.until;
+  const color = state?.color ?? "#89ecff";
   const chip =
     "rounded-lg border border-white/15 px-2 py-2 text-sm aria-pressed:border-cyan-300 aria-pressed:text-cyan-200 cursor-pointer disabled:cursor-default";
   return (
-    <div className="space-y-3">
+    <div
+      className="space-y-3"
+      style={{ "--pour-color": color } as CSSProperties}
+    >
       <div className="flex items-center justify-between gap-2">
         <div>
           <p
             role="status"
-            style={{ color: state?.color ?? "#89ecff" }}
-            className="text-sm font-semibold"
+            className="text-sm font-semibold text-(--pour-color)"
           >
             {state?.status ?? "Демонстрация заливки"}
           </p>
@@ -130,11 +139,12 @@ export function FunnelControl({
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
         <div
-          className="h-full"
-          style={{
-            width: `${Math.min(100, ((state?.volume ?? 0) / target) * 100)}%`,
-            backgroundColor: state?.color,
-          }}
+          className="h-full w-(--pour-progress) bg-(--pour-color)"
+          style={
+            {
+              "--pour-progress": `${Math.min(100, ((state?.volume ?? 0) / target) * 100)}%`,
+            } as CSSProperties
+          }
         />
       </div>
       <div className="flex gap-2">

@@ -287,7 +287,7 @@ function StudioPart() {
         width={1440}
         height={1240}
         alt="Графитовая шестерня с оранжевой вставкой"
-        className="studio-part absolute inset-0 size-full object-contain"
+        className="motion-safe:studio-part absolute inset-0 size-full object-contain"
       />
       <svg
         viewBox="0 0 600 500"

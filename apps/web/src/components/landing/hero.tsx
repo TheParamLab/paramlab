@@ -17,7 +17,7 @@ import {
   Sparkles,
   Tag,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 import { CadViewport3D } from "~/components/landing/cad-viewport";
 import { useCalculator } from "~/components/landing/calculator-context";
 import {
@@ -380,8 +380,12 @@ export function Hero() {
                           </span>
                           <span
                             aria-hidden="true"
-                            className="size-2.5 rounded-full border border-lab-text/30"
-                            style={{ backgroundColor: item.color }}
+                            className="size-2.5 rounded-full border border-lab-text/30 bg-(--material-color)"
+                            style={
+                              {
+                                "--material-color": item.color,
+                              } as CSSProperties
+                            }
                           />
                         </div>
                         <span className="font-mono text-[11px] text-lab-muted tabular-nums">
@@ -556,9 +560,9 @@ export function Hero() {
                         onPointerLeave={() => setActiveDimension(null)}
                         onFocus={() => setActiveDimension(key)}
                         onBlur={() => setActiveDimension(null)}
-                        style={{
-                          background: `linear-gradient(to right, var(--brand) 0%, var(--brand) ${percent}%, var(--lab-border) ${percent}%, var(--lab-border) 100%)`,
-                        }}
+                        style={
+                          { "--slider-percent": `${percent}%` } as CSSProperties
+                        }
                         className="lab-slider my-1 h-1.5 w-full rounded-full"
                       />
 

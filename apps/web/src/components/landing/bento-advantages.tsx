@@ -2,6 +2,7 @@
 
 import { DELIVERY_MIN_RUB } from "@paramlab/validators";
 import { CheckCircle2, ShieldCheck, Truck } from "lucide-react";
+import type { CSSProperties } from "react";
 
 import { MATERIALS } from "~/components/landing/data";
 import { LayerReveal } from "~/components/landing/layer-reveal";
@@ -152,14 +153,18 @@ function MaterialsBenchmarkVisual() {
             <div className="grid grid-cols-2 gap-1.5">
               <div className="h-1.5 overflow-hidden rounded-full bg-lab-surface">
                 <div
-                  className="h-full rounded-full bg-brand"
-                  style={{ width: `${strengthPct}%` }}
+                  className="h-full w-(--strength-percent) rounded-full bg-brand"
+                  style={
+                    {
+                      "--strength-percent": `${strengthPct}%`,
+                    } as CSSProperties
+                  }
                 />
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-lab-surface">
                 <div
-                  className="h-full rounded-full bg-lab-muted"
-                  style={{ width: `${tempPct}%` }}
+                  className="h-full w-(--temp-percent) rounded-full bg-lab-muted"
+                  style={{ "--temp-percent": `${tempPct}%` } as CSSProperties}
                 />
               </div>
             </div>

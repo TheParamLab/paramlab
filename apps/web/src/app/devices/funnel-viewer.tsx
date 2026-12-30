@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "@paramlab/ui";
 import {
   Box,
   ChevronLeft,
@@ -7,7 +8,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { FunnelControl } from "./funnel-control";
 import { cartridges, steps } from "./funnel-parts";
 import type { createViewer } from "./funnel-scene";
@@ -257,13 +258,19 @@ export function FunnelViewer() {
                     type="button"
                     key={c.id}
                     aria-pressed={i === index}
-                    className={button}
-                    style={{ borderColor: i === index ? c.color : undefined }}
+                    className={cn(
+                      button,
+                      i === index && "border-(--cartridge-color)",
+                    )}
+                    style={{ "--cartridge-color": c.color } as CSSProperties}
                     onClick={() => {
                       if (index !== i) go(0, i);
                     }}
                   >
-                    <span aria-hidden="true" style={{ color: c.color }}>
+                    <span
+                      aria-hidden="true"
+                      className="text-(--cartridge-color)"
+                    >
                       ●{" "}
                     </span>
                     {c.name}

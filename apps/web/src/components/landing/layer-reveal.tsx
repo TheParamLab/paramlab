@@ -2,7 +2,7 @@
 
 import { cn } from "@paramlab/ui";
 import { useReducedMotion, useSpring } from "motion/react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
 const numberFormatter = new Intl.NumberFormat("ru-RU");
 
@@ -69,9 +69,16 @@ export function LayerReveal({
 }) {
   return (
     <Component
-      className={cn("layer-reveal", className)}
+      className={cn(
+        "motion-safe:supports-[animation-timeline:view()]:layer-reveal",
+        className,
+      )}
       onPointerEnter={onPointerEnter}
-      style={{ animationRangeStart: `entry ${Math.round(delay * 100)}%` }}
+      style={
+        {
+          "--layer-reveal-start": `${Math.round(delay * 100)}%`,
+        } as CSSProperties
+      }
     >
       {children}
     </Component>
