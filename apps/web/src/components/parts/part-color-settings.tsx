@@ -37,6 +37,11 @@ export function PartColorSettings({ part }: { part: Part }) {
           ? "Цвета печати сохранены"
           : "Цвета сброшены — выбор будет при оформлении",
       );
+      if (!variables.colorConfig) {
+        setColorConfig(
+          part.lastOrder?.colorConfig ?? defaultPrintColorConfig(),
+        );
+      }
       await queryClient.invalidateQueries({ queryKey: orpc.part.key() });
     },
     onError: (error) => {
