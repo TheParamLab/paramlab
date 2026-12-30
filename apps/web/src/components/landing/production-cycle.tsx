@@ -45,7 +45,7 @@ export function ProductionCycle() {
                 alt="Втулка с опорным фланцем"
                 unoptimized
                 fill
-                className="print-sample object-contain"
+                className="motion-safe:supports-[animation-timeline:view()]:print-sample object-contain"
               />
             </div>
             <figcaption className="px-5 pb-4 font-mono text-xs text-lab-muted">

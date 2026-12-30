@@ -12,6 +12,7 @@ import {
   sortedLayerChanges,
 } from "@paramlab/validators";
 import { Plus, X } from "lucide-react";
+import type { CSSProperties } from "react";
 
 export function PrintColorEditor({
   value,
@@ -89,12 +90,12 @@ export function PrintColorEditor({
                 aria-pressed={active}
                 onClick={() => update({ baseColor: color.id })}
                 className={cn(
-                  "size-8 rounded-full border shadow-inner transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "size-8 rounded-full border bg-(--filament-color) shadow-inner transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   active
                     ? "scale-110 border-primary ring-2 ring-primary/35"
                     : "border-black/15 hover:scale-105",
                 )}
-                style={{ backgroundColor: color.hex }}
+                style={{ "--filament-color": color.hex } as CSSProperties}
               />
             );
           })}

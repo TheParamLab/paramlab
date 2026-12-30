@@ -1,8 +1,7 @@
 "use client";
 import { Play, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { FlowView } from "./flow-view";
-import styles from "./funnel.module.css";
 
 const format = (ml: number) => (ml / 1000).toFixed(2).replace(".", ",");
 const reaction = 0.55;
@@ -161,7 +160,7 @@ export function FunnelDemo() {
         Часть масла ещё успеет стечь из чаши.
       </p>
       <div className="grid overflow-hidden rounded-3xl bg-[#0b1117] text-white md:grid-cols-2">
-        <div className={`${styles.scene} relative grid items-center`}>
+        <div className="relative grid items-center bg-[radial-gradient(ellipse_at_42%_48%,#33424a_0,#12202a_48%,#0b1117_82%)]">
           <FlowView
             color={color}
             inlet={phase === "pour"}
@@ -172,9 +171,12 @@ export function FunnelDemo() {
             ДЕМО
           </span>
         </div>
-        <div className="flex flex-col justify-center gap-5 p-5 lg:p-10">
+        <div
+          className="flex flex-col justify-center gap-5 p-5 lg:p-10"
+          style={{ "--status-color": color } as CSSProperties}
+        >
           <div className="flex items-center justify-between">
-            <span role="status" style={{ color }} className="font-semibold">
+            <span role="status" className="font-semibold text-(--status-color)">
               {status}
             </span>
             <button
@@ -195,10 +197,7 @@ export function FunnelDemo() {
           </div>
           <div>
             <div className="flex items-baseline gap-2 font-mono">
-              <span
-                className="text-5xl tracking-tight sm:text-6xl"
-                style={{ color }}
-              >
+              <span className="text-5xl tracking-tight text-(--status-color) sm:text-6xl">
                 {format(volume)}
               </span>
               <span className="text-lg text-slate-300">
@@ -207,15 +206,20 @@ export function FunnelDemo() {
             </div>
             <div className="relative my-4 h-3 rounded-full bg-white/10">
               <div
-                className="h-full rounded-full"
-                style={{
-                  width: `${Math.min(100, (100 * volume) / target)}%`,
-                  backgroundColor: color,
-                }}
+                className="h-full w-(--pour-progress) rounded-full bg-(--status-color)"
+                style={
+                  {
+                    "--pour-progress": `${Math.min(100, (100 * volume) / target)}%`,
+                  } as CSSProperties
+                }
               />
               <div
-                className="absolute -top-1 h-5 w-0.5 bg-amber-300"
-                style={{ left: `${(100 * threshold) / target}%` }}
+                className="absolute -top-1 left-(--pour-threshold) h-5 w-0.5 bg-amber-300"
+                style={
+                  {
+                    "--pour-threshold": `${(100 * threshold) / target}%`,
+                  } as CSSProperties
+                }
               />
             </div>
             <p className="text-sm text-slate-300">

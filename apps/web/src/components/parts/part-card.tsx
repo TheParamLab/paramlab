@@ -34,7 +34,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileBox, Minus, Palette, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 
 import { formatNumber, formatRub } from "~/lib/format";
 import { orpc } from "~/orpc/react";
@@ -128,21 +128,26 @@ export function PartCard({ part }: { part: Part }) {
                 <span className="flex items-center gap-1">
                   <span
                     aria-hidden
-                    className="size-2.5 rounded-full border border-black/15"
-                    style={{
-                      backgroundColor: getFilamentColor(
-                        part.colorConfig.baseColor,
-                      ).hex,
-                    }}
+                    className="size-2.5 rounded-full border border-black/15 bg-(--filament-color)"
+                    style={
+                      {
+                        "--filament-color": getFilamentColor(
+                          part.colorConfig.baseColor,
+                        ).hex,
+                      } as CSSProperties
+                    }
                   />
                   {sortedLayerChanges(part.colorConfig).map((change) => (
                     <span
                       key={change.layer}
                       aria-hidden
-                      className="size-2.5 rounded-full border border-black/15"
-                      style={{
-                        backgroundColor: getFilamentColor(change.color).hex,
-                      }}
+                      className="size-2.5 rounded-full border border-black/15 bg-(--filament-color)"
+                      style={
+                        {
+                          "--filament-color": getFilamentColor(change.color)
+                            .hex,
+                        } as CSSProperties
+                      }
                     />
                   ))}
                 </span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp, Check, Download, ScanLine, Sparkles } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { GuardChat } from "./guard-chat";
 import { metrics, readings, type Trip, trips } from "./guard-trips";
 
@@ -37,13 +37,19 @@ function Plot({
   const line = row.map((v, i) => `${i ? "L" : "M"}${x(i)} ${y(v)}`).join(" ");
   const current = row[minute] ?? 0;
   return (
-    <div className="grid items-center gap-2 border-b border-white/10 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
+    <div
+      className="grid items-center gap-2 border-b border-white/10 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6"
+      style={
+        {
+          "--metric-color": color,
+          "--metric-x": `${x(minute) / 6}%`,
+          "--metric-y": `${y(current)}%`,
+        } as CSSProperties
+      }
+    >
       <div className="flex items-center justify-between sm:block">
         <div className="text-sm text-zinc-300">{label}</div>
-        <div
-          className="text-2xl font-semibold tabular-nums sm:my-1 sm:text-3xl"
-          style={{ color }}
-        >
+        <div className="text-2xl font-semibold text-(--metric-color) tabular-nums sm:my-1 sm:text-3xl">
           {format(current, digits)} <span className="text-base">{unit}</span>
         </div>
         <div className="hidden font-mono text-xs text-zinc-400 sm:block">
@@ -112,14 +118,7 @@ function Plot({
             </svg>
           )}
         </svg>
-        <span
-          className="absolute size-3 -translate-1/2 rounded-full border-2 border-white"
-          style={{
-            left: `${x(minute) / 6}%`,
-            top: `${y(current)}%`,
-            backgroundColor: color,
-          }}
-        />
+        <span className="absolute top-(--metric-y) left-(--metric-x) size-3 -translate-1/2 rounded-full border-2 border-white bg-(--metric-color)" />
       </div>
     </div>
   );
@@ -213,8 +212,12 @@ function Analysis({ trip }: { trip: Trip }) {
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-orange-400 motion-safe:transition-[width] motion-safe:duration-700"
-                  style={{ width: `${((step + 1) * 100) / stages.length}%` }}
+                  className="h-full w-(--analysis-progress) rounded-full bg-orange-400 motion-safe:transition-[width] motion-safe:duration-700"
+                  style={
+                    {
+                      "--analysis-progress": `${((step + 1) * 100) / stages.length}%`,
+                    } as CSSProperties
+                  }
                 />
               </div>
             </div>

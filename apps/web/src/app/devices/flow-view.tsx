@@ -1,5 +1,4 @@
 import { useId } from "react";
-import styles from "./funnel.module.css";
 
 export function FlowView({
   flow,
@@ -91,7 +90,7 @@ export function FlowView({
         d="M110 144L162 228H232L284 144"
         fill={paint("oil")}
         opacity={flow ? 0.68 : 0}
-        className={styles.pool}
+        className="transition-opacity duration-[220ms] motion-reduce:transition-none"
       />
       <ellipse
         cx="197"
@@ -100,7 +99,7 @@ export function FlowView({
         ry="10"
         fill={paint("oil")}
         opacity={flow ? 0.96 : 0}
-        className={styles.pool}
+        className="transition-opacity duration-[220ms] motion-reduce:transition-none"
       />
       <path
         d="M58 84V104C58 147 336 147 336 104V84"
@@ -172,7 +171,7 @@ export function FlowView({
           fill={paint("oil")}
         />
         <path
-          className={styles.stream}
+          className="animate-funnel-stream motion-reduce:animate-none"
           d="M197 93V390"
           stroke="#fff9cd"
           strokeWidth="2"
@@ -242,7 +241,7 @@ export function FlowView({
             strokeWidth={flow / 2}
           />
           <path
-            className={styles.stream}
+            className="animate-funnel-stream motion-reduce:animate-none"
             d="M-12 8C79 8 179 8 197 90"
             fill="none"
             stroke="#fffce1"
@@ -252,7 +251,7 @@ export function FlowView({
           <path d="M-2 0H82V28H-2" fill={paint("metal")} stroke="#8a979f" />
           <path d="M70 1V27M77 1V27" stroke="#fbb947" strokeWidth="3" />
           <ellipse
-            className={styles.ripple}
+            className="origin-[197px_90px] animate-funnel-ripple motion-reduce:animate-none"
             cx="197"
             cy="90"
             rx="51"

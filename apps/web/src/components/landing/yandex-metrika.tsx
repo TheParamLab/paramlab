@@ -60,7 +60,7 @@ export function YandexMetrika() {
           {/* biome-ignore lint/performance/noImgElement: пиксель Метрики для <noscript>, next/image здесь не нужен */}
           <img
             src={`https://mc.yandex.ru/watch/${COUNTER_ID}`}
-            style={{ position: "absolute", left: "-9999px" }}
+            className="absolute -left-[9999px]"
             alt=""
           />
         </div>

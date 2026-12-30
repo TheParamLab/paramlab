@@ -2,7 +2,7 @@
 
 import { cn, useTheme } from "@paramlab/ui";
 import { Box, Grid3X3, Layers, Pause, Play, RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import {
   useCalculator,
   type ViewportRenderMode,
@@ -1910,8 +1910,12 @@ export function CadViewport3D() {
           </div>
           <div className="h-1 w-32 overflow-hidden rounded-full bg-lab-border">
             <div
-              className="h-full bg-brand transition-[width] duration-150"
-              style={{ width: `${Math.round(printProgress * 100)}%` }}
+              className="h-full w-(--print-progress) bg-brand transition-[width] duration-150"
+              style={
+                {
+                  "--print-progress": `${Math.round(printProgress * 100)}%`,
+                } as CSSProperties
+              }
             />
           </div>
         </div>

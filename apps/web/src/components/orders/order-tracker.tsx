@@ -12,6 +12,7 @@ import {
 } from "@paramlab/validators";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
+import type { CSSProperties } from "react";
 
 import { formatDateTime, formatNumber, formatRub } from "~/lib/format";
 import { orpc } from "~/orpc/react";
@@ -283,12 +284,14 @@ export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
                   <span className="inline-flex items-center gap-1">
                     <span
                       aria-hidden
-                      className="size-2.5 rounded-full border border-black/15"
-                      style={{
-                        backgroundColor: getFilamentColor(
-                          item.colorConfig.baseColor,
-                        ).hex,
-                      }}
+                      className="size-2.5 rounded-full border border-black/15 bg-(--filament-color)"
+                      style={
+                        {
+                          "--filament-color": getFilamentColor(
+                            item.colorConfig.baseColor,
+                          ).hex,
+                        } as CSSProperties
+                      }
                     />
                     {getFilamentColor(item.colorConfig.baseColor).name}
                   </span>
@@ -300,10 +303,13 @@ export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
                       → слой {change.layer}:{" "}
                       <span
                         aria-hidden
-                        className="size-2.5 rounded-full border border-black/15"
-                        style={{
-                          backgroundColor: getFilamentColor(change.color).hex,
-                        }}
+                        className="size-2.5 rounded-full border border-black/15 bg-(--filament-color)"
+                        style={
+                          {
+                            "--filament-color": getFilamentColor(change.color)
+                              .hex,
+                          } as CSSProperties
+                        }
                       />
                       {getFilamentColor(change.color).name}
                     </span>

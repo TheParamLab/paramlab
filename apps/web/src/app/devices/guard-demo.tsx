@@ -12,7 +12,7 @@ import {
   VolumeX,
   Zap,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 
 function drift(baseline: (t: number) => number, end: number) {
   return (t: number) => {
@@ -299,8 +299,13 @@ export function GuardDemo() {
               <div
                 role="status"
                 aria-atomic="true"
-                style={{ color, backgroundColor: `${color}18` }}
-                className="flex items-center gap-3 px-4 py-4 motion-safe:transition-colors sm:px-7"
+                style={
+                  {
+                    "--alert-color": color,
+                    "--alert-background": `${color}18`,
+                  } as CSSProperties
+                }
+                className="flex items-center gap-3 bg-(--alert-background) px-4 py-4 text-(--alert-color) motion-safe:transition-colors sm:px-7"
               >
                 <Icon
                   className="size-7 shrink-0 sm:size-10"

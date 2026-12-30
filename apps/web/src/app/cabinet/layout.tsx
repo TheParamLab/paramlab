@@ -58,10 +58,10 @@ function SidebarSkeleton() {
   return (
     <Sidebar collapsible="icon">
       <SidebarContent className="gap-2 p-2">
-        {["70%", "55%", "80%", "60%"].map((width) => (
+        {["w-[70%]", "w-[55%]", "w-[80%]", "w-[60%]"].map((width) => (
           <div key={width} className="flex h-8 items-center gap-2 px-2">
             <Skeleton className="size-4 rounded-md" />
-            <Skeleton className="h-4" style={{ width }} />
+            <Skeleton className={`h-4 ${width}`} />
           </div>
         ))}
       </SidebarContent>
