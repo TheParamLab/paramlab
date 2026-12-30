@@ -235,7 +235,7 @@ export const PART_TYPES = [
     description:
       "Приборный бокс с угловыми бобышками под печатную плату, вентиляционными пазами и защелкой на DIN-рейку 35 мм.",
     code: "CAD-ENC-02",
-    tolerance: "IP54 · Стенка ≥ 2.0 мм",
+    tolerance: "Стенка ≥ 2.0 мм",
     recommendedMaterialId: "petgcf",
     presets: [
       {

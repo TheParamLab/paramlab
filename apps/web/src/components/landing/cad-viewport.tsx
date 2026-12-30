@@ -57,6 +57,22 @@ interface GeometryResult {
   halfW?: number;
 }
 
+const DIN_BASE_DROP = 2.4;
+const DIN_RAIL_HALF_W = 17.5;
+const DIN_RAIL_HEIGHT = 7.5;
+const DIN_RAIL_GAP = 0.15;
+const DIN_CLIP_STOCK = 1.8;
+const DIN_CLIP_REACH = 8.2;
+const DIN_LATCH_TAPER = 1;
+const DIN_TAB_PROTRUSION = 1.8;
+const DIN_CLIP_EXTRA_HEIGHT =
+  DIN_BASE_DROP +
+  DIN_RAIL_GAP +
+  DIN_RAIL_HEIGHT +
+  DIN_RAIL_GAP +
+  DIN_CLIP_STOCK +
+  DIN_TAB_PROTRUSION;
+
 function sub(a: Vec3, b: Vec3): Vec3 {
   return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
 }
@@ -1083,19 +1099,24 @@ function buildGeometry(
     halfW - wall,
   );
 
-  const dinRailHalfW = 17.5;
-  const dinDepth = 10.2;
-  const dinBottomY = y0 - dinDepth;
-  const dinBaseBottomY = y0 - 2.4;
-  const dinTabBottomY = dinBottomY - 1.8;
+  const dinRailHalfW = DIN_RAIL_HALF_W;
+  const dinBaseBottomY = y0 - DIN_BASE_DROP;
+  const railTopY = dinBaseBottomY - DIN_RAIL_GAP;
+  const railBottomY = railTopY - DIN_RAIL_HEIGHT;
+  const hookFootTopY = railBottomY - DIN_RAIL_GAP;
+  const dinBottomY = hookFootTopY - DIN_CLIP_STOCK;
+  const dinTabBottomY = dinBottomY - DIN_TAB_PROTRUSION;
   const dinClipLen = Math.min(22, Math.max(14, d1 * 0.18));
   const dinClipInset = Math.min(8, Math.max(4, d1 * 0.05));
   const dinClipCenter = Math.max(0, halfL - dinClipInset - dinClipLen / 2);
-  const hookZ0 = -dinRailHalfW;
-  const hookZ1 = hookZ0 + 2.6;
-  const hookFootZ1 = -dinRailHalfW + 8.2;
-  const latchTopZ = dinRailHalfW - 8.2;
-  const latchBottomZ = dinRailHalfW - 2.4;
+  const dinBaseHalfW = dinRailHalfW + DIN_CLIP_STOCK;
+  const hookZ0 = -dinRailHalfW - DIN_CLIP_STOCK;
+  const hookZ1 = -dinRailHalfW;
+  const hookFootZ1 = -dinRailHalfW + DIN_CLIP_REACH;
+  const latchInnerZ = dinRailHalfW;
+  const latchTopOuterZ = dinRailHalfW + DIN_CLIP_STOCK;
+  const latchBottomOuterZ = latchTopOuterZ + DIN_LATCH_TAPER;
+  const latchTabZ0 = dinRailHalfW - DIN_CLIP_REACH;
 
   if (partType === "din-box") {
     for (const side of [-1, 1]) {
@@ -1109,18 +1130,18 @@ function buildGeometry(
         x1,
         dinBaseBottomY,
         y0 + 0.3,
-        -dinRailHalfW,
-        dinRailHalfW,
+        -dinBaseHalfW,
+        dinBaseHalfW,
       );
 
       addBoxWall(faces, x0, x1, dinBottomY, dinBaseBottomY, hookZ0, hookZ1);
-      addBoxWall(faces, x0, x1, dinBottomY, y0 - 4.8, hookZ1, hookFootZ1);
+      addBoxWall(faces, x0, x1, dinBottomY, hookFootTopY, hookZ1, hookFootZ1);
 
       addYZPrism(faces, x0, x1, [
-        { y: dinBaseBottomY, z: latchTopZ },
-        { y: dinBottomY, z: latchBottomZ },
-        { y: dinBottomY, z: dinRailHalfW },
-        { y: dinBaseBottomY, z: dinRailHalfW - 2 },
+        { y: dinBaseBottomY, z: latchInnerZ },
+        { y: dinBottomY, z: latchInnerZ },
+        { y: dinBottomY, z: latchBottomOuterZ },
+        { y: dinBaseBottomY, z: latchTopOuterZ },
       ]);
       addBoxWall(
         faces,
@@ -1128,14 +1149,12 @@ function buildGeometry(
         x1 - dinClipLen * 0.24,
         dinTabBottomY,
         dinBottomY,
-        dinRailHalfW - 2.8,
-        dinRailHalfW + 1.2,
+        latchTabZ0,
+        latchBottomOuterZ,
       );
     }
 
     const railLen = d1 + Math.min(30, Math.max(16, d1 * 0.22));
-    const railTopY = dinBaseBottomY - 0.15;
-    const railBottomY = railTopY - 7.5;
     const railX0 = -railLen / 2;
     const railX1 = railLen / 2;
     addBoxWall(faces, railX0, railX1, railBottomY + 2, railTopY, -7.5, 7.5, {
@@ -1211,25 +1230,62 @@ function buildGeometry(
     },
   ];
 
+  const rectContour = (x0: number, x1: number, z0: number, z1: number) => [
+    { x: x0, z: z0 },
+    { x: x1, z: z0 },
+    { x: x1, z: z1 },
+    { x: x0, z: z1 },
+  ];
+
   return {
     faces,
     minY: partType === "din-box" ? dinTabBottomY : y0,
     maxY: y1,
     callouts,
     layerContoursAtY: (y) => {
-      if (y < y0) {
-        return [-1, 1].map((side) => {
+      if (partType === "din-box" && y < y0) {
+        const contours: Array<Array<Pick<Vec3, "x" | "z">>> = [];
+        for (const side of [-1, 1]) {
           const cx = side * dinClipCenter;
           const x0 = cx - dinClipLen / 2;
           const x1 = cx + dinClipLen / 2;
-          return [
-            { x: x0, z: -dinRailHalfW },
-            { x: x1, z: -dinRailHalfW },
-            { x: x1, z: dinRailHalfW },
-            { x: x0, z: dinRailHalfW },
-          ];
-        });
+
+          if (y >= dinTabBottomY && y < dinBottomY) {
+            contours.push(
+              rectContour(
+                x0 + dinClipLen * 0.24,
+                x1 - dinClipLen * 0.24,
+                latchTabZ0,
+                latchBottomOuterZ,
+              ),
+            );
+          } else if (y >= dinBottomY && y < dinBaseBottomY) {
+            contours.push(
+              rectContour(
+                x0,
+                x1,
+                hookZ0,
+                y <= hookFootTopY ? hookFootZ1 : hookZ1,
+              ),
+            );
+
+            const latchT = (y - dinBottomY) / (dinBaseBottomY - dinBottomY);
+            contours.push(
+              rectContour(
+                x0,
+                x1,
+                latchInnerZ,
+                latchBottomOuterZ +
+                  latchT * (latchTopOuterZ - latchBottomOuterZ),
+              ),
+            );
+          } else if (y >= dinBaseBottomY) {
+            contours.push(rectContour(x0, x1, -dinBaseHalfW, dinBaseHalfW));
+          }
+        }
+        return contours;
       }
+      if (y < y0) return [];
       return [
         [
           { x: -halfL, z: -halfW },
@@ -1393,7 +1449,9 @@ export function CadViewport3D() {
 
   const material = MATERIALS.find((m) => m.id === materialId) ?? MATERIALS[0];
   const part = PART_TYPES.find((p) => p.id === partType) ?? PART_TYPES[0];
-  const totalLayers = Math.max(10, Math.round(dimensions.h / 0.2));
+  const printHeight =
+    dimensions.h + (partType === "din-box" ? DIN_CLIP_EXTRA_HEIGHT : 0);
+  const totalLayers = Math.max(10, Math.round(printHeight / 0.2));
   const currentLayer = Math.max(
     1,
     Math.min(totalLayers, Math.round(printProgress * totalLayers)),
