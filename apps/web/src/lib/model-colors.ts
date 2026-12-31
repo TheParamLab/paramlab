@@ -1,8 +1,8 @@
 import {
   FILAMENT_COLORS,
   type FilamentColorId,
-  PRINT_LAYER_HEIGHT_MM,
   type PrintColorConfig,
+  printColorLayerStartHeight,
   sortedLayerChanges,
 } from "@paramlab/validators";
 
@@ -72,7 +72,7 @@ export function printColorShaderConfig(
   return {
     baseRgb: rgbFor(config.baseColor),
     changes: sortedLayerChanges(config).map((change) => ({
-      height: (change.layer - 1) * PRINT_LAYER_HEIGHT_MM,
+      height: printColorLayerStartHeight(config, change.layer),
       rgb: rgbFor(change.color),
     })),
   };

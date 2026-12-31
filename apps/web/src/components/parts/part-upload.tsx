@@ -2,27 +2,34 @@
 
 import { Button, cn, Input, Label, toast } from "@paramlab/ui";
 import {
+  defaultPrintColorConfig,
   estimateMassFromVolume,
   type InstantMaterialId,
   MATERIALS,
   PART_FILE_MAX_BYTES,
   PART_MASS,
+  type PrintColorConfig,
   partFormatFromFileName,
+  STL_PARSE_MAX_BYTES,
+  toInstantMaterialId,
 } from "@paramlab/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileBox, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 
+import type { PrintProjectAnalysis } from "~/lib/3mf-project";
 import { formatFileSize } from "~/lib/format";
 import type { ModelMesh } from "~/lib/model-mesh";
 import { renderStlPreview } from "~/lib/stl";
 import { client, orpc } from "~/orpc/react";
 import { MaterialSelect } from "./material-select";
 import { PartModelViewer } from "./part-model-viewer";
+import { PrintColorEditor } from "./print-color-editor";
 
 interface Draft {
   file: File;
   mesh: ModelMesh | null;
+  project: PrintProjectAnalysis | null;
   size: [number, number, number] | null;
   volumeCm3: number | null;
   preview: Blob | null;
@@ -45,6 +52,9 @@ export function PartUpload() {
   const [name, setName] = useState("");
   const [materialId, setMaterialId] = useState<InstantMaterialId>("petg");
   const [mass, setMass] = useState("");
+  const [colorConfig, setColorConfig] = useState<PrintColorConfig>(() =>
+    defaultPrintColorConfig(),
+  );
   const [dragging, setDragging] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
 
@@ -57,6 +67,7 @@ export function PartUpload() {
     setDraft(null);
     setName("");
     setMass("");
+    setColorConfig(defaultPrintColorConfig());
     setFileError(null);
   }
 
@@ -74,21 +85,36 @@ export function PartUpload() {
 
     selection.current += 1;
     const current = selection.current;
-    const mesh =
-      format === "step"
+    const buffer =
+      format === "step" || file.size > STL_PARSE_MAX_BYTES
         ? null
-        : await import("~/lib/model-mesh").then(({ parseModelFile }) =>
-            parseModelFile(file),
-          );
+        : await file.arrayBuffer();
+    const modules = buffer
+      ? await Promise.all([
+          import("~/lib/model-mesh"),
+          import("~/lib/3mf-project"),
+        ])
+      : null;
+    const mesh =
+      buffer && modules ? await modules[0].parseModelFile(file, buffer) : null;
+    const project =
+      buffer && modules && format === "3mf"
+        ? modules[1].analyze3mfProject(buffer)
+        : null;
     const preview = mesh ? await renderStlPreview(mesh) : null;
     // Пока шёл разбор, пользователь выбрал другой файл или убрал этот.
     if (current !== selection.current) return;
     if (draft?.previewUrl) URL.revokeObjectURL(draft.previewUrl);
 
     const volumeCm3 = mesh && mesh.volumeCm3 > 0 ? mesh.volumeCm3 : null;
+    const projectMaterialId = toInstantMaterialId(
+      project?.filamentType,
+      materialId,
+    );
     setDraft({
       file,
       mesh,
+      project,
       size: mesh?.size.every((dimension) => dimension > 0) ? mesh.size : null,
       // У модели без толщины объём нулевой — вес тогда вводится вручную.
       volumeCm3: volumeCm3,
@@ -96,10 +122,15 @@ export function PartUpload() {
       previewUrl: preview ? URL.createObjectURL(preview) : null,
     });
     setName(file.name.replace(/\.[^.]+$/, "").slice(0, 120));
+    setMaterialId(projectMaterialId);
     setMass(
       volumeCm3 != null
-        ? String(estimateMassFromVolume(volumeCm3, materialId))
+        ? String(estimateMassFromVolume(volumeCm3, projectMaterialId))
         : "",
+    );
+    setColorConfig(
+      modules?.[1].printColorConfigForProject(project) ??
+        defaultPrintColorConfig(),
     );
   }
 
@@ -136,6 +167,7 @@ export function PartUpload() {
         volumeCm3: current.volumeCm3,
         massGrams,
         materialId,
+        colorConfig,
       });
     },
     onSuccess: async () => {
@@ -177,6 +209,10 @@ export function PartUpload() {
           <span className="font-mono text-xs text-muted-foreground">
             .stl · .step · .3mf · до 100 МБ
           </span>
+          <span className="max-w-sm text-xs text-muted-foreground">
+            В 3MF с паузой граница «основа → рельеф» и цвет основы подставятся
+            автоматически.
+          </span>
           <input
             type="file"
             accept=".stl,.step,.stp,.3mf"
@@ -209,6 +245,7 @@ export function PartUpload() {
         {draft.mesh ? (
           <PartModelViewer
             mesh={draft.mesh}
+            colorConfig={colorConfig}
             label={`3D-модель ${draft.file.name}`}
             className="aspect-square"
           />
@@ -280,6 +317,13 @@ export function PartUpload() {
             </p>
           </div>
         </div>
+
+        <PrintColorEditor
+          value={colorConfig}
+          onChange={setColorConfig}
+          heightMm={draft.size?.[2] ?? null}
+          project={draft.project}
+        />
 
         <Button
           type="submit"

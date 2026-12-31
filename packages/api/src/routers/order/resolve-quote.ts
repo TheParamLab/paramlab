@@ -6,7 +6,7 @@ import {
   DELIVERY_MIN_RUB,
   deliveryPointParcelProblem,
   type InstantMaterialId,
-  PRINT_LAYER_HEIGHT_MM,
+  maxPrintLayer,
   type PrintColorConfig,
   packageDimensions,
   partMassFor,
@@ -56,9 +56,9 @@ export async function resolveQuote(
   if (!point?.active) return { error: "POINT_NOT_FOUND" as const };
 
   if (part.sizeZ != null && input.colorConfig) {
-    const maxLayer = Math.max(1, Math.ceil(part.sizeZ / PRINT_LAYER_HEIGHT_MM));
+    const layerLimit = maxPrintLayer(part.sizeZ, input.colorConfig);
     if (
-      input.colorConfig.layerChanges.some((change) => change.layer > maxLayer)
+      input.colorConfig.layerChanges.some((change) => change.layer > layerLimit)
     ) {
       return { error: "INVALID_COLOR_CONFIG" as const };
     }

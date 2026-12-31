@@ -39,6 +39,8 @@ export const createPartSchema = z.object({
   volumeCm3: z.number().positive().max(1_000_000).nullable().default(null),
   massGrams: z.number().int().min(PART_MASS.min).max(PART_MASS.max),
   materialId: z.enum(INSTANT_MATERIAL_IDS),
+  /** Цвета, выбранные клиентом сразу при загрузке модели. */
+  colorConfig: printColorConfigSchema.nullable().default(null),
 });
 
 export type CreatePartInput = z.input<typeof createPartSchema>;

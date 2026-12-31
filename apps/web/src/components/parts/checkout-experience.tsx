@@ -19,10 +19,10 @@ import {
   getMaterial,
   INSTANT_MATERIALS,
   type InstantMaterialId,
+  maxPrintLayer,
   normalizeRecipientPhone,
   ORDER_COMMENT_MAX_LENGTH,
   ORDER_QUANTITY,
-  PRINT_LAYER_HEIGHT_MM,
   type PrintColorConfig,
   packageDimensions,
   partMassFor,
@@ -57,6 +57,11 @@ import {
   useState,
 } from "react";
 
+import {
+  ensureProjectPauseColorChange,
+  isUntouchedDefaultColorConfig,
+  printColorConfigForProject,
+} from "~/lib/3mf-project";
 import { formatNumber, formatRub } from "~/lib/format";
 import { client, orpc } from "~/orpc/react";
 import { PartModelViewer } from "./part-model-viewer";
@@ -160,6 +165,28 @@ export function CheckoutExperience({
   const [pointQuery, setPointQuery] = useState("");
   const pendingCheckoutIds = useRef(new Map<string, string>());
   const [point, setPoint] = useState<Point | null>(null);
+  const projectColorsApplied = useRef(false);
+
+  // Для print-ready 3MF пауза — часть файла. Как только метаданные
+  // прочитаны, клиент получает готовую связку «основа → рельеф» и не
+  // должен знать ни номер слоя, ни высоту перехода.
+  useEffect(() => {
+    const project = model.project;
+    if (projectColorsApplied.current || !project?.pause) return;
+    projectColorsApplied.current = true;
+    const generated = printColorConfigForProject(project);
+    const hasSavedConfig = Boolean(
+      part.lastOrder?.colorConfig ?? part.colorConfig,
+    );
+    setColorConfig((current) =>
+      ensureProjectPauseColorChange(
+        hasSavedConfig || !generated || !isUntouchedDefaultColorConfig(current)
+          ? current
+          : generated,
+        project,
+      ),
+    );
+  }, [model.project, part.colorConfig, part.lastOrder?.colorConfig]);
 
   const debouncedQuery = useDebounced(pointQuery);
   const recipientPhone = normalizeRecipientPhone(phoneInput);
@@ -172,16 +199,14 @@ export function CheckoutExperience({
       ? ([part.sizeX, part.sizeY, part.sizeZ] as const)
       : null;
   const modelHeightMm = model.mesh?.size[2] ?? size?.[2] ?? null;
-  const maxPrintLayer =
-    modelHeightMm != null
-      ? Math.max(1, Math.ceil(modelHeightMm / PRINT_LAYER_HEIGHT_MM))
-      : 1000;
+  const layerLimit =
+    modelHeightMm != null ? maxPrintLayer(modelHeightMm, colorConfig) : 1000;
   const uniqueColorLayers = new Set(
     colorConfig.layerChanges.map((change) => change.layer),
   );
   const colorConfigValid =
     uniqueColorLayers.size === colorConfig.layerChanges.length &&
-    colorConfig.layerChanges.every((change) => change.layer <= maxPrintLayer);
+    colorConfig.layerChanges.every((change) => change.layer <= layerLimit);
   const price = calcPartPrice({
     massGrams,
     materialId,
@@ -473,6 +498,7 @@ export function CheckoutExperience({
                 value={colorConfig}
                 onChange={setColorConfig}
                 heightMm={modelHeightMm}
+                project={model.project}
               />
 
               <div className="flex flex-col gap-3">

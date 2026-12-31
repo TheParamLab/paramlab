@@ -7,37 +7,88 @@ import {
   type FilamentColorId,
   getFilamentColor,
   MAX_LAYER_COLOR_CHANGES,
-  PRINT_LAYER_HEIGHT_MM,
+  maxPrintLayer,
   type PrintColorConfig,
+  printColorLayerStartHeight,
+  printFirstLayerHeightMm,
+  printLayerHeightMm,
   sortedLayerChanges,
 } from "@paramlab/validators";
 import { Plus, X } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import {
+  type PrintProjectAnalysis,
+  printColorConfigForProject,
+} from "~/lib/3mf-project";
+
+function FilamentColorSwatches({
+  value,
+  onSelect,
+  ariaPrefix,
+}: {
+  value: FilamentColorId;
+  onSelect: (color: FilamentColorId) => void;
+  ariaPrefix: string;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {FILAMENT_COLORS.map((color) => {
+        const active = color.id === value;
+        return (
+          <button
+            key={color.id}
+            type="button"
+            title={color.name}
+            aria-label={`${ariaPrefix}: ${color.name}`}
+            aria-pressed={active}
+            onClick={() => onSelect(color.id)}
+            className={cn(
+              "size-8 rounded-full border bg-(--filament-color) shadow-inner transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              active
+                ? "scale-110 border-primary ring-2 ring-primary/35"
+                : "border-black/15 hover:scale-105",
+            )}
+            style={{ "--filament-color": color.hex } as CSSProperties}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 export function PrintColorEditor({
   value,
   onChange,
   heightMm,
+  project = null,
 }: {
   value: PrintColorConfig;
   onChange: (value: PrintColorConfig) => void;
   heightMm: number | null;
+  /** Метаданные print-ready 3MF: пауза и реальные высоты слоёв из slicer'а. */
+  project?: PrintProjectAnalysis | null;
 }) {
-  const maxLayer =
-    heightMm != null
-      ? Math.max(1, Math.ceil(heightMm / PRINT_LAYER_HEIGHT_MM))
-      : 1000;
+  const maxLayer = heightMm != null ? maxPrintLayer(heightMm, value) : 1000;
   const changes = sortedLayerChanges(value);
   const uniqueLayers = new Set(changes.map((change) => change.layer));
   const valid =
     uniqueLayers.size === changes.length &&
     changes.every((change) => change.layer <= maxLayer);
+  const pause = project?.pause ?? null;
+  const pauseChange = pause
+    ? changes.find((change) => change.layer === pause.layer)
+    : null;
+  const generatedProjectConfig = printColorConfigForProject(project);
+  const layerHeight = printLayerHeightMm(value);
+  const firstLayerHeight = printFirstLayerHeightMm(value);
 
   function update(next: Partial<PrintColorConfig>) {
     onChange({
+      ...value,
       baseColor: next.baseColor ?? value.baseColor,
       layerChanges: sortedLayerChanges({
-        baseColor: value.baseColor,
+        ...value,
         layerChanges: next.layerChanges ?? value.layerChanges,
       }),
     });
@@ -62,50 +113,87 @@ export function PrintColorEditor({
     });
   }
 
+  function applyProjectPause() {
+    const generatedChange = generatedProjectConfig?.layerChanges[0];
+    if (!generatedProjectConfig || !generatedChange) return;
+    onChange({
+      ...value,
+      layerHeightMm: generatedProjectConfig.layerHeightMm,
+      firstLayerHeightMm: generatedProjectConfig.firstLayerHeightMm,
+      layerChanges: sortedLayerChanges({
+        ...value,
+        layerChanges: [...value.layerChanges, generatedChange],
+      }),
+    });
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <Label>Цвета печати</Label>
         <span className="text-xs text-muted-foreground">
-          слой {PRINT_LAYER_HEIGHT_MM} мм
+          слой {layerHeight} мм
+          {firstLayerHeight !== layerHeight &&
+            ` · первый ${firstLayerHeight} мм`}
         </span>
       </div>
 
+      {pause && (
+        <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 text-sm">
+          <p className="font-medium">
+            {pause.kind === "pause"
+              ? "В 3MF найдена пауза для смены цвета"
+              : "В 3MF найдена автоматическая смена филамента"}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            Основа печатается до {pause.colorStartZ.toFixed(2)} мм. На слое{" "}
+            {pause.layer} (верх {pause.topZ.toFixed(2)} мм){" "}
+            {pause.kind === "pause"
+              ? "принтер остановится"
+              : "сработает смена филамента"}
+            , затем рельеф продолжится выбранным цветом. Высоту перехода менять
+            нельзя — она уже зашита в проект.
+          </p>
+          {!pauseChange && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={applyProjectPause}
+            >
+              {pause.kind === "pause"
+                ? "Привязать цвет рельефа к паузе"
+                : "Привязать цвет рельефа к переходу"}
+            </Button>
+          )}
+        </div>
+      )}
+
       <div className="rounded-xl border p-3">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <span className="text-sm text-muted-foreground">Основной цвет</span>
+          <span className="text-sm text-muted-foreground">
+            {pause ? "Цвет основы (нижний слой)" : "Основной цвет"}
+          </span>
           <span className="text-sm font-medium">
             {getFilamentColor(value.baseColor).name}
           </span>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {FILAMENT_COLORS.map((color) => {
-            const active = color.id === value.baseColor;
-            return (
-              <button
-                key={color.id}
-                type="button"
-                title={color.name}
-                aria-label={`Основной цвет: ${color.name}`}
-                aria-pressed={active}
-                onClick={() => update({ baseColor: color.id })}
-                className={cn(
-                  "size-8 rounded-full border bg-(--filament-color) shadow-inner transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                  active
-                    ? "scale-110 border-primary ring-2 ring-primary/35"
-                    : "border-black/15 hover:scale-105",
-                )}
-                style={{ "--filament-color": color.hex } as CSSProperties}
-              />
-            );
-          })}
-        </div>
+        <FilamentColorSwatches
+          value={value.baseColor}
+          ariaPrefix="Основной цвет"
+          onSelect={(color) => update({ baseColor: color })}
+        />
       </div>
 
       <div className="rounded-xl border p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-medium">Смена цвета по слоям</p>
+            <p className="text-sm font-medium">
+              {pause
+                ? "Цвет рельефа и дополнительные переходы"
+                : "Смена цвета по слоям"}
+            </p>
             <p className="text-xs text-muted-foreground">
               Новый цвет начинается с указанного слоя и идёт до следующей смены.
               Каждый переход: +{COLOR_CHANGE_PRICE_RUB} ₽.
@@ -123,11 +211,18 @@ export function PrintColorEditor({
           </Button>
         </div>
 
+        {pauseChange?.color === value.baseColor && (
+          <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+            Цвет рельефа совпадает с цветом основы — переход не будет виден.
+          </p>
+        )}
+
         {changes.length > 0 && (
           <div className="mt-3 flex flex-col gap-2">
             {changes.map((change, index) => {
-              const height = (change.layer - 1) * PRINT_LAYER_HEIGHT_MM;
+              const height = printColorLayerStartHeight(value, change.layer);
               const sourceIndex = value.layerChanges.indexOf(change);
+              const lockedByProject = pause?.layer === change.layer;
               return (
                 <div
                   key={change.layer}
@@ -142,6 +237,7 @@ export function PrintColorEditor({
                       min={2}
                       max={maxLayer}
                       value={change.layer}
+                      disabled={lockedByProject}
                       onChange={(event) => {
                         const layer = Math.max(
                           2,
@@ -166,36 +262,65 @@ export function PrintColorEditor({
                       }}
                     />
                     <p className="font-mono text-[11px] text-muted-foreground">
-                      ≈ {height.toFixed(1)} мм
+                      {lockedByProject
+                        ? `граница ${height.toFixed(2)} мм · из 3MF`
+                        : `≈ с ${height.toFixed(2)} мм`}
                     </p>
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor={`layer-color-${index}`}>Цвет</Label>
-                    <select
-                      id={`layer-color-${index}`}
-                      value={change.color}
-                      onChange={(event) => {
-                        const color = event.target.value as FilamentColorId;
-                        update({
-                          layerChanges: value.layerChanges.map((item, i) =>
-                            i === sourceIndex ? { ...item, color } : item,
-                          ),
-                        });
-                      }}
-                      className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-                    >
-                      {FILAMENT_COLORS.map((color) => (
-                        <option key={color.id} value={color.id}>
-                          {color.name}
-                        </option>
-                      ))}
-                    </select>
+                    {lockedByProject ? (
+                      <>
+                        <span className="block text-sm leading-none font-medium">
+                          Цвет рельефа
+                        </span>
+                        <FilamentColorSwatches
+                          value={change.color}
+                          ariaPrefix="Цвет рельефа"
+                          onSelect={(color) =>
+                            update({
+                              layerChanges: value.layerChanges.map((item, i) =>
+                                i === sourceIndex ? { ...item, color } : item,
+                              ),
+                            })
+                          }
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <Label htmlFor={`layer-color-${index}`}>Цвет</Label>
+                        <select
+                          id={`layer-color-${index}`}
+                          value={change.color}
+                          onChange={(event) => {
+                            const color = event.target.value as FilamentColorId;
+                            update({
+                              layerChanges: value.layerChanges.map((item, i) =>
+                                i === sourceIndex ? { ...item, color } : item,
+                              ),
+                            });
+                          }}
+                          className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                        >
+                          {FILAMENT_COLORS.map((color) => (
+                            <option key={color.id} value={color.id}>
+                              {color.name}
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    )}
                   </div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Удалить смену цвета со слоя ${change.layer}`}
+                    disabled={lockedByProject}
+                    title={
+                      lockedByProject
+                        ? "Переход уже зашит в 3MF, поэтому его нельзя удалить"
+                        : undefined
+                    }
                     onClick={() =>
                       update({
                         layerChanges: value.layerChanges.filter(

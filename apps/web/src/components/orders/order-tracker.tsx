@@ -8,6 +8,7 @@ import {
   ORDER_STAGES,
   ORDER_STATUS_LABELS,
   type OrderStatus,
+  printColorLayerStartHeight,
   sortedLayerChanges,
 } from "@paramlab/validators";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -300,7 +301,7 @@ export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
                       key={change.layer}
                       className="inline-flex items-center gap-1"
                     >
-                      → слой {change.layer}:{" "}
+                      {`→ с ${printColorLayerStartHeight(item.colorConfig, change.layer).toFixed(2)} мм:`}
                       <span
                         aria-hidden
                         className="size-2.5 rounded-full border border-black/15 bg-(--filament-color)"

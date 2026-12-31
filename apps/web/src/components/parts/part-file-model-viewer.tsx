@@ -5,26 +5,19 @@ import type { PrintColorConfig } from "@paramlab/validators";
 import { FileBox } from "lucide-react";
 
 import { PartModelViewer } from "./part-model-viewer";
-import { usePartModel } from "./use-part-model";
+import type { PartModelState } from "./use-part-model";
 
 export function PartFileModelViewer({
-  part,
+  model,
   colorConfig = null,
   className,
   label,
 }: {
-  part: {
-    fileUrl: string;
-    fileName: string;
-    fileSize: number;
-    format: string;
-  };
+  model: PartModelState;
   colorConfig?: PrintColorConfig | null;
   className?: string;
   label: string;
 }) {
-  const model = usePartModel(part);
-
   if (model.mesh) {
     return (
       <PartModelViewer

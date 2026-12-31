@@ -3,6 +3,7 @@ import { Part } from "@paramlab/db";
 import {
   createPartSchema,
   estimateMassFromVolume,
+  maxPrintLayer,
   parseStl,
   partFormatFromFileName,
   STL_SERVER_PARSE_MAX_BYTES,
@@ -21,6 +22,9 @@ import { partKeyPrefix } from "./request-upload";
 export const create = protectedProcedure
   .errors({
     BAD_REQUEST: { message: "Файл модели не найден или не поддерживается" },
+    INVALID_COLOR_CONFIG: {
+      message: "Смена цвета выходит за высоту модели",
+    },
   })
   .input(createPartSchema)
   .handler(async ({ context, input, errors }) => {
@@ -91,6 +95,17 @@ export const create = protectedProcedure
       massGrams = estimateMassFromVolume(mesh.volumeCm3, input.materialId);
     }
 
+    if (size && input.colorConfig) {
+      const layerLimit = maxPrintLayer(size[2], input.colorConfig);
+      if (
+        input.colorConfig.layerChanges.some(
+          (change) => change.layer > layerLimit,
+        )
+      ) {
+        throw errors.INVALID_COLOR_CONFIG();
+      }
+    }
+
     const [part] = await context.db
       .insert(Part)
       .values({
@@ -109,6 +124,7 @@ export const create = protectedProcedure
         volumeCm3,
         massGrams,
         materialId: input.materialId,
+        colorConfig: input.colorConfig,
       })
       .returning();
 

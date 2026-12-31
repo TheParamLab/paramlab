@@ -7,18 +7,24 @@ import {
   type PrintColorConfig,
 } from "@paramlab/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import {
+  ensureProjectPauseColorChange,
+  isUntouchedDefaultColorConfig,
+  printColorConfigForProject,
+} from "~/lib/3mf-project";
 import { orpc } from "~/orpc/react";
 import { PartFileModelViewer } from "./part-file-model-viewer";
 import { PrintColorEditor } from "./print-color-editor";
+import { usePartModel } from "./use-part-model";
 
 type Part = RouterOutputs["part"]["list"][number];
 
 /**
  * Цвета печати по умолчанию для детали из библиотеки с живым предпросмотром.
- * Монтируется при открытии панели: начальное состояние — сохраненные цвета
- * детали, иначе цвета последнего заказа.
+ * Для print-ready 3MF пауза и высоты слоёв читаются из самого проекта:
+ * клиент выбирает только понятные ему цвета основы и рельефа.
  */
 export function PartColorSettings({ part }: { part: Part }) {
   const queryClient = useQueryClient();
@@ -28,6 +34,26 @@ export function PartColorSettings({ part }: { part: Part }) {
       part.lastOrder?.colorConfig ??
       defaultPrintColorConfig(),
   );
+  const model = usePartModel(part);
+  const projectColorsApplied = useRef(false);
+
+  useEffect(() => {
+    const project = model.project;
+    if (projectColorsApplied.current || !project?.pause) return;
+    projectColorsApplied.current = true;
+    const generated = printColorConfigForProject(project);
+    const hasSavedConfig = Boolean(
+      part.colorConfig ?? part.lastOrder?.colorConfig,
+    );
+    setColorConfig((current) =>
+      ensureProjectPauseColorChange(
+        hasSavedConfig || !generated || !isUntouchedDefaultColorConfig(current)
+          ? current
+          : generated,
+        project,
+      ),
+    );
+  }, [model.project, part.colorConfig, part.lastOrder?.colorConfig]);
 
   const save = useMutation({
     ...orpc.part.update.mutationOptions(),
@@ -52,7 +78,7 @@ export function PartColorSettings({ part }: { part: Part }) {
   return (
     <div className="flex flex-col gap-4">
       <PartFileModelViewer
-        part={part}
+        model={model}
         colorConfig={colorConfig}
         label={`3D-модель детали «${part.name}»`}
         className="border"
@@ -61,6 +87,7 @@ export function PartColorSettings({ part }: { part: Part }) {
         value={colorConfig}
         onChange={setColorConfig}
         heightMm={part.sizeZ ?? null}
+        project={model.project}
       />
       <div className="flex flex-wrap items-center gap-2">
         <Button

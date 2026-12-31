@@ -18,12 +18,15 @@ const MAX_3MF_ARCHIVE_ENTRIES = 128;
 const MAX_3MF_UNCOMPRESSED_BYTES = STL_PARSE_MAX_BYTES * 4;
 const DEFAULT_COLOR = [0.62, 0.65, 0.7] as const;
 
-export async function parseModelFile(file: File): Promise<ModelMesh | null> {
+export async function parseModelFile(
+  file: File,
+  bytes?: ArrayBuffer,
+): Promise<ModelMesh | null> {
   const format = partFormatFromFileName(file.name);
   if (!format || format === "step" || file.size > STL_PARSE_MAX_BYTES) {
     return null;
   }
-  const buffer = await file.arrayBuffer();
+  const buffer = bytes ?? (await file.arrayBuffer());
   if (format === "stl") {
     const mesh = parseStl(buffer);
     return mesh ? { ...mesh, colors: null } : null;

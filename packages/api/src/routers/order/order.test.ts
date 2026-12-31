@@ -372,6 +372,34 @@ describe("part", () => {
       ),
     ).rejects.toMatchObject({ code: "INVALID_COLOR_CONFIG" });
 
+    // Если высоты слоёв пришли из 3MF-проекта, предел считается по ним,
+    // а не по стандартным 0,2 мм: 25 мм при first=0,4 и layer=0,16 — 155 слоёв.
+    const projectColorConfig = {
+      baseColor: "red" as const,
+      layerChanges: [{ layer: 154, color: "white" as const }],
+      layerHeightMm: 0.16,
+      firstLayerHeightMm: 0.4,
+    };
+    const projectUpdated = await call(
+      partRouter.update,
+      { id: part.id, colorConfig: projectColorConfig },
+      { context: api.context(session) },
+    );
+    expect(projectUpdated.colorConfig).toEqual(projectColorConfig);
+    await expect(
+      call(
+        partRouter.update,
+        {
+          id: part.id,
+          colorConfig: {
+            ...projectColorConfig,
+            layerChanges: [{ layer: 156, color: "white" as const }],
+          },
+        },
+        { context: api.context(session) },
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_COLOR_CONFIG" });
+
     // Чужую деталь настроить нельзя.
     await expect(
       call(

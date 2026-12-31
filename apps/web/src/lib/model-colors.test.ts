@@ -57,6 +57,17 @@ describe("model color shader data", () => {
     );
   });
 
+  test("uses the slicer first-layer and layer heights from a 3MF project", () => {
+    const config = printColorShaderConfig({
+      baseColor: "red",
+      layerChanges: [{ layer: 18, color: "white" }],
+      layerHeightMm: 0.16,
+      firstLayerHeightMm: 0.4,
+    });
+
+    expect(config?.changes[0]?.height).toBeCloseTo(2.96);
+  });
+
   test("omits print colors without a config", () => {
     expect(printColorShaderConfig(null)).toBeNull();
   });
