@@ -90,6 +90,7 @@ export function ResetPasswordForm({
         </CardHeader>
         <CardContent>
           <Button
+            nativeButton={false}
             render={<Link href={paths.auth.forgotPassword} />}
             className="w-full"
           >

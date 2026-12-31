@@ -76,6 +76,7 @@ export function ForgotPasswordForm({
               действительна в течение 1 часа.
             </p>
             <Button
+              nativeButton={false}
               render={<Link href={paths.auth.login} />}
               className="w-full"
               variant="outline"
@@ -123,6 +124,7 @@ export function ForgotPasswordForm({
               {loading ? "Отправка…" : "Отправить ссылку"}
             </Button>
             <Button
+              nativeButton={false}
               render={<Link href={paths.auth.login} />}
               className="w-full"
               variant="outline"
