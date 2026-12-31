@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, Order, OrderItem, sql } from "@paramlab/db";
-import { ACTIVE_ORDER_STATUSES } from "@paramlab/validators";
+import { ACTIVE_ORDER_STATUSES, MATERIALS } from "@paramlab/validators";
 import { z } from "zod";
 
 import { protectedProcedure } from "../../orpc";
@@ -7,6 +7,7 @@ import { protectedProcedure } from "../../orpc";
 const orderFilterSchema = z.enum([
   "all",
   "action",
+  "payment",
   "production",
   "ready",
   "cancelled",
@@ -64,6 +65,8 @@ function filterStatuses(filter: z.infer<typeof orderFilterSchema>) {
       return undefined;
     case "action":
       return ["pending_payment", "ready_for_pickup"] as const;
+    case "payment":
+      return ["pending_payment"] as const;
     case "production":
       return ACTIVE_ORDER_STATUSES;
     case "ready":
@@ -74,7 +77,14 @@ function filterStatuses(filter: z.infer<typeof orderFilterSchema>) {
 }
 
 function searchCondition(query: string) {
-  const pattern = `%${query}%`;
+  const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+  const normalizedQuery = query.toLowerCase();
+  const materialIds = MATERIALS.filter((material) =>
+    material.code.toLowerCase().includes(normalizedQuery),
+  ).map((material) => material.id);
+  const materialCodeMatch = materialIds.length
+    ? sql`or ${inArray(OrderItem.materialId, materialIds)}`
+    : sql.empty();
   return sql`(
     cast(${Order.number} as text) ilike ${pattern}
     or exists (
@@ -84,6 +94,7 @@ function searchCondition(query: string) {
           ${OrderItem.partName} ilike ${pattern}
           or ${OrderItem.fileName} ilike ${pattern}
           or ${OrderItem.materialId} ilike ${pattern}
+          ${materialCodeMatch}
         )
     )
   )`;

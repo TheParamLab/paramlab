@@ -56,7 +56,7 @@ export function ProfileForm({
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
       {/* Username */}
       <div className="space-y-2">
-        <Label htmlFor="username">Подпись в заказах</Label>
+        <Label htmlFor="username">Имя пользователя</Label>
         <Input
           id="username"
           placeholder="Иван / ООО «Пример»"
@@ -74,8 +74,7 @@ export function ProfileForm({
           </p>
         )}
         <p className="text-sm text-muted-foreground">
-          Короткая подпись для производства: имя, компания или внутренний
-          идентификатор заказчика.
+          До 30 символов. Можно указать имя или название компании.
         </p>
       </div>
 
@@ -103,10 +102,10 @@ export function ProfileForm({
 
       {/* Bio */}
       <div className="space-y-2">
-        <Label htmlFor="bio">Комментарий для производства</Label>
+        <Label htmlFor="bio">О себе</Label>
         <Textarea
           id="bio"
-          placeholder="Например: компания, город или пожелания по упаковке"
+          placeholder="Расскажите немного о себе"
           className="resize-none"
           aria-invalid={!!errors.bio}
           aria-describedby={errors.bio ? "bio-error" : undefined}
@@ -118,8 +117,7 @@ export function ProfileForm({
           </p>
         )}
         <p className="text-sm text-muted-foreground">
-          Необязательное поле до 160 символов. Оно помогает менеджеру быстрее
-          понимать контекст повторных заказов.
+          Необязательное поле до 160 символов.
         </p>
       </div>
 

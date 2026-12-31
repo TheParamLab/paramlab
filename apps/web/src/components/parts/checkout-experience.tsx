@@ -654,8 +654,9 @@ export function CheckoutExperience({
             </div>
             {part.checkoutDefaults && (
               <p className="mt-3 text-xs text-muted-foreground">
-                Контакты и пункт выдачи подставлены из вашего последнего заказа
-                — их можно изменить перед оплатой.
+                {part.checkoutDefaults.deliveryPoint
+                  ? "Контакты и пункт выдачи подставлены из вашего последнего заказа — их можно изменить перед оплатой."
+                  : "Контакты подставлены из вашего последнего заказа. Выберите пункт выдачи."}
               </p>
             )}
           </section>

@@ -20,25 +20,24 @@ import {
   RecentOrders,
   StatCard,
 } from "~/components/cabinet/dashboard-panels";
-import { orderMatchesFilter } from "~/components/cabinet/order-status";
 import { formatRub, plural, verbForCount } from "~/lib/format";
 import { api } from "~/orpc/server";
 
 type Summary = RouterOutputs["order"]["summary"];
 
 export async function DashboardOverview() {
-  const [user, summary, orders, parts] = await Promise.all([
-    api.user.me(),
-    api.order.summary(),
-    api.order.list({ limit: 8 }),
-    api.part.list(),
-  ]);
+  const [user, summary, orders, parts, [ready], [payment], [production]] =
+    await Promise.all([
+      api.user.me(),
+      api.order.summary(),
+      api.order.list({ limit: 8 }),
+      api.part.list(),
+      api.order.list({ filter: "ready", limit: 1 }),
+      api.order.list({ filter: "payment", limit: 1 }),
+      api.order.list({ filter: "production", limit: 1 }),
+    ]);
 
-  const focusOrder =
-    orders.find((order) => order.status === "ready_for_pickup") ??
-    orders.find((order) => order.status === "pending_payment") ??
-    orders.find((order) => orderMatchesFilter(order.status, "production")) ??
-    orders[0];
+  const focusOrder = ready ?? payment ?? production ?? orders[0];
   const firstName = user?.name.trim().split(/\s+/)[0];
   const attentionCount = summary.pendingPayment + summary.readyForPickup;
   const firstPart = parts[0];

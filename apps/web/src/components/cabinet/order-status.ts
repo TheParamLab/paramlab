@@ -1,4 +1,4 @@
-import { ACTIVE_ORDER_STATUSES, type OrderStatus } from "@paramlab/validators";
+import type { OrderStatus } from "@paramlab/validators";
 import type { LucideIcon } from "lucide-react";
 import {
   Clock3,
@@ -111,18 +111,6 @@ export const ORDER_FILTER_LABELS: Record<OrderFilter, string> = {
   ready: "К выдаче",
   cancelled: "Отменённые",
 };
-
-export function orderMatchesFilter(status: OrderStatus, filter: OrderFilter) {
-  if (filter === "all") return true;
-  if (filter === "action") {
-    return status === "pending_payment" || status === "ready_for_pickup";
-  }
-  if (filter === "production") {
-    return ACTIVE_ORDER_STATUSES.some((active) => active === status);
-  }
-  if (filter === "ready") return status === "ready_for_pickup";
-  return status === "cancelled";
-}
 
 export function isOrderDone(status: OrderStatus) {
   return status === "ready_for_pickup" || status === "cancelled";

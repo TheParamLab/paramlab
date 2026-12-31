@@ -1329,6 +1329,83 @@ describe("order list search", () => {
     );
     expect(missing).toEqual([]);
   });
+
+  it("finds literal filename characters and displayed material codes", async () => {
+    const session = await createSession(api.db);
+    const context = api.context(session);
+    const special = await createPart(session, "gear_1%\\v2.step");
+    const plain = await createPart(session, "gearA1.step");
+    const absOrder = await call(
+      orderRouter.create,
+      checkout({ partId: special.id, materialId: "abs", quantity: 1 }),
+      { context },
+    );
+    const tpuOrder = await call(
+      orderRouter.create,
+      checkout({ partId: plain.id, materialId: "tpu", quantity: 1 }),
+      { context },
+    );
+
+    for (const query of ["gear_1", "%", "\\v2", "asa"]) {
+      const orders = await call(orderRouter.list, { query }, { context });
+      expect(orders.map((order) => order.id)).toEqual([absOrder.id]);
+    }
+    const orders = await call(
+      orderRouter.list,
+      { query: "TPU 95A" },
+      { context },
+    );
+    expect(orders.map((order) => order.id)).toEqual([tpuOrder.id]);
+  });
+
+  it("finds the latest order for each dashboard priority outside the recent page", async () => {
+    const session = await createSession(api.db);
+    const context = api.context(session);
+    const part = await createPart(session);
+    const priorities = [
+      ["ready", "ready_for_pickup"],
+      ["payment", "pending_payment"],
+      ["production", "printing"],
+    ] as const;
+    const expected = new Map<string, string>();
+
+    for (const [index, [filter, status]] of priorities.entries()) {
+      const order = await call(
+        orderRouter.create,
+        checkout({ partId: part.id, materialId: "petg", quantity: index + 1 }),
+        { context },
+      );
+      await api.db
+        .update(Order)
+        .set({ status, createdAt: new Date(2025, 0, index + 1) })
+        .where(eq(Order.id, order.id));
+      expected.set(filter, order.id);
+    }
+    for (let index = 0; index < 8; index++) {
+      const order = await call(
+        orderRouter.create,
+        checkout({ partId: part.id, materialId: "petg", quantity: index + 4 }),
+        { context },
+      );
+      await api.db
+        .update(Order)
+        .set({ status: "cancelled", createdAt: new Date(2025, 1, index + 1) })
+        .where(eq(Order.id, order.id));
+    }
+
+    const recent = await call(orderRouter.list, { limit: 8 }, { context });
+    expect(recent.map((order) => order.status)).toEqual(
+      Array(8).fill("cancelled"),
+    );
+    for (const [filter] of priorities) {
+      const orders = await call(
+        orderRouter.list,
+        { filter, limit: 1 },
+        { context },
+      );
+      expect(orders.map((order) => order.id)).toEqual([expected.get(filter)]);
+    }
+  });
 });
 
 describe("order summary", () => {

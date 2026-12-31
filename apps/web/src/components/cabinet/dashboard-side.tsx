@@ -1,7 +1,7 @@
 import type { RouterOutputs } from "@paramlab/api";
 import { paths } from "@paramlab/config";
 import { Badge, Button } from "@paramlab/ui";
-import { getMaterial } from "@paramlab/validators";
+import { getMaterial, partMassFor } from "@paramlab/validators";
 import type { LucideIcon } from "lucide-react";
 import {
   Boxes,
@@ -49,47 +49,47 @@ export function LibrarySnapshot({ parts }: { parts: Part[] }) {
         </div>
       ) : (
         <ul className="mt-4 grid gap-3">
-          {shown.map((part) => (
-            <li
-              key={part.id}
-              className="flex min-w-0 items-center gap-3 rounded-xl border bg-background/60 p-2.5"
-            >
-              <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
-                {part.previewUrl ? (
-                  // biome-ignore lint/performance/noImgElement: presigned-ссылка S3
-                  <img
-                    src={part.previewUrl}
-                    alt=""
-                    className="size-full object-contain"
-                  />
-                ) : (
-                  <Boxes className="size-5 text-muted-foreground" />
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">
-                  {part.name}
-                </span>
-                <span className="block font-mono text-xs text-muted-foreground">
-                  {
-                    getMaterial(part.lastOrder?.materialId ?? part.materialId)
-                      .code
-                  }
-                  {" · "}
-                  {formatNumber(part.massGrams)} г
-                </span>
-              </span>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Повторить печать детали «${part.name}»`}
-                nativeButton={false}
-                render={<Link href={paths.checkout.byId(part.id)} />}
+          {shown.map((part) => {
+            const materialId = part.lastOrder?.materialId ?? part.materialId;
+            return (
+              <li
+                key={part.id}
+                className="flex min-w-0 items-center gap-3 rounded-xl border bg-background/60 p-2.5"
               >
-                <Repeat />
-              </Button>
-            </li>
-          ))}
+                <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+                  {part.previewUrl ? (
+                    // biome-ignore lint/performance/noImgElement: presigned-ссылка S3
+                    <img
+                      src={part.previewUrl}
+                      alt=""
+                      className="size-full object-contain"
+                    />
+                  ) : (
+                    <Boxes className="size-5 text-muted-foreground" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {part.name}
+                  </span>
+                  <span className="block font-mono text-xs text-muted-foreground">
+                    {getMaterial(materialId).code}
+                    {" · "}
+                    {formatNumber(partMassFor(part, materialId))} г
+                  </span>
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Повторить печать детали «${part.name}»`}
+                  nativeButton={false}
+                  render={<Link href={paths.checkout.byId(part.id)} />}
+                >
+                  <Repeat />
+                </Button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

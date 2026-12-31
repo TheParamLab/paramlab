@@ -54,7 +54,7 @@ export function PartLibrary({
               <h2 className="text-sm font-semibold tracking-tight">
                 Сохранённые модели
               </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground" role="status">
                 {visibleParts.length} из {parts.length}{" "}
                 {plural(parts.length, "детали", "деталей", "деталей")}
               </p>

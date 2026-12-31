@@ -51,11 +51,13 @@ export function OrderList({
   pageSize: number;
   summary: Summary;
 }) {
-  const [orders, setOrders] = useState(initialOrders);
-  const [hasMore, setHasMore] = useState(initialOrders.length === pageSize);
-  // Смещение считаем по полученным строкам, а не по показанным: повторы
-  // отбрасываются, и длина списка могла бы не вырасти.
-  const [offset, setOffset] = useState(initialOrders.length);
+  const [results, setResults] = useState({
+    key: "all\n",
+    orders: initialOrders,
+    hasMore: initialOrders.length === pageSize,
+    offset: initialOrders.length,
+  });
+  const [failedSearchKey, setFailedSearchKey] = useState<string | null>(null);
   const [filter, setFilter] = useState<OrderFilter>("all");
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -76,9 +78,16 @@ ${normalizedQuery}`;
       offset: number;
       replace: boolean;
     }) {
+      if (!replace && results.key !== searchKey) return;
+
       const request = ++requestSeq.current;
-      if (replace) setRefreshing(true);
-      else setLoadingMore(true);
+      if (replace) {
+        setRefreshing(true);
+        setLoadingMore(false);
+        setFailedSearchKey(null);
+      } else {
+        setLoadingMore(true);
+      }
 
       try {
         const page = await client.order.list({
@@ -89,27 +98,37 @@ ${normalizedQuery}`;
         });
         if (request !== requestSeq.current) return;
 
-        if (replace) {
-          setOrders(page);
-        } else {
+        const pagination = {
+          key: searchKey,
+          // Смещение учитывает и повторы, удалённые из списка.
+          offset: nextOffset + page.length,
+          hasMore: page.length === pageSize,
+        };
+        setResults((current) => {
+          if (replace) return { ...pagination, orders: page };
+          if (current.key !== searchKey) return current;
+
           // Пока список открыт, мог появиться новый заказ и сдвинуть страницы.
-          setOrders((current) => {
-            const known = new Set(current.map((order) => order.id));
-            return [
-              ...current,
+          const known = new Set(current.orders.map((order) => order.id));
+          return {
+            ...pagination,
+            orders: [
+              ...current.orders,
               ...page.filter((order) => !known.has(order.id)),
-            ];
-          });
-        }
-        setOffset(nextOffset + page.length);
-        setHasMore(page.length === pageSize);
+            ],
+          };
+        });
       } catch (error) {
         if (request === requestSeq.current) {
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : "Не удалось загрузить заказы",
-          );
+          if (replace) {
+            setFailedSearchKey(searchKey);
+          } else {
+            toast.error(
+              error instanceof Error
+                ? error.message
+                : "Не удалось загрузить заказы",
+            );
+          }
         }
       } finally {
         if (request === requestSeq.current) {
@@ -118,7 +137,7 @@ ${normalizedQuery}`;
         }
       }
     },
-    [filter, normalizedQuery, pageSize],
+    [filter, normalizedQuery, pageSize, results.key, searchKey],
   );
 
   // Поиск и фильтры выполняются на сервере по всей истории заказов. Дебаунс
@@ -127,14 +146,16 @@ ${normalizedQuery}`;
     // Strict Mode повторно запускает эффект при монтировании; сравнение
     // ключа отсекает такой повтор и не даёт сделать лишний первый запрос.
     if (lastSearchKey.current === searchKey) return;
-    lastSearchKey.current = searchKey;
     const timer = setTimeout(() => {
+      lastSearchKey.current = searchKey;
       void fetchOrders({ offset: 0, replace: true });
     }, 250);
     return () => clearTimeout(timer);
   }, [fetchOrders, searchKey]);
 
-  const visibleOrders = orders;
+  const resultsMatch = results.key === searchKey;
+  const replacementFailed = failedSearchKey === searchKey;
+  const updating = refreshing || (!resultsMatch && !replacementFailed);
 
   return (
     <div className="flex flex-col gap-4">
@@ -178,7 +199,7 @@ ${normalizedQuery}`;
             })}
           </fieldset>
         </div>
-        {refreshing && (
+        {updating && (
           <p className="mt-3 text-xs text-muted-foreground" role="status">
             Обновляем список…
           </p>
@@ -192,7 +213,19 @@ ${normalizedQuery}`;
         )}
       </section>
 
-      {visibleOrders.length === 0 ? (
+      {replacementFailed ? (
+        <div className="flex flex-col items-center gap-3">
+          <p role="alert" className="text-sm text-muted-foreground">
+            Не удалось загрузить заказы.
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => void fetchOrders({ offset: 0, replace: true })}
+          >
+            Повторить
+          </Button>
+        </div>
+      ) : !resultsMatch ? null : results.orders.length === 0 ? (
         <EmptyOrders
           hasOrders={summary.total > 0}
           onReset={() => {
@@ -202,18 +235,20 @@ ${normalizedQuery}`;
         />
       ) : (
         <ul className="grid gap-3">
-          {visibleOrders.map((order) => (
+          {results.orders.map((order) => (
             <OrderCard key={order.id} order={order} />
           ))}
         </ul>
       )}
 
-      {hasMore && (
+      {resultsMatch && !replacementFailed && results.hasMore && (
         <Button
           variant="outline"
           className="mx-auto"
           disabled={loadingMore || refreshing}
-          onClick={() => void fetchOrders({ offset, replace: false })}
+          onClick={() =>
+            void fetchOrders({ offset: results.offset, replace: false })
+          }
         >
           {loadingMore ? "Загружаем…" : "Показать ещё"}
         </Button>
