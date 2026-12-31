@@ -3,6 +3,7 @@
 import { ArrowUp, Check, Download, ScanLine, Sparkles } from "lucide-react";
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { GuardChat } from "./guard-chat";
+import { GuardLog } from "./guard-log";
 import { metrics, readings, type Trip, trips } from "./guard-trips";
 
 const stages = [
@@ -329,6 +330,7 @@ export function GuardAI() {
         используются вымышленные показания и заранее подготовленные отчёты.
         Данные не отправляются в облако.
       </p>
+      <GuardLog />
       <div className="my-6 grid gap-3 sm:grid-cols-3">
         {trips.map((t) => (
           <button
