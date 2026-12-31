@@ -1,9 +1,8 @@
-import { paths } from "@paramlab/config";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 
 import { getSession } from "~/auth/server";
+import { PostAuthRedirect } from "~/components/auth";
 
 export const metadata: Metadata = {
   robots: {
@@ -30,6 +29,6 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
 async function RedirectIfSignedIn() {
   const session = await getSession();
-  if (session?.user) redirect(paths.dashboard.root);
+  if (session?.user) return <PostAuthRedirect />;
   return null;
 }

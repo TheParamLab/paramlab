@@ -23,10 +23,38 @@ test("the mobile order button stays reachable while adjusting the model", async 
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("redirects anonymous visitors to the login page", async ({ page }) => {
-  await page.goto("/cabinet");
+test("redirects anonymous visitors to login with their original destination", async ({
+  page,
+}) => {
+  await page.goto("/cabinet/orders?status=active");
 
-  await expect(page).toHaveURL(/\/auth\/login$/);
+  const url = new URL(page.url());
+  expect(url.pathname).toBe("/auth/login");
+  expect(url.searchParams.get("callbackUrl")).toBe(
+    "/cabinet/orders?status=active",
+  );
+});
+
+test("redirects an expired session cookie to login with its destination", async ({
+  context,
+  page,
+}) => {
+  await context.addCookies([
+    {
+      name: "better-auth.session_token",
+      value: "expired-token",
+      domain: "localhost",
+      path: "/",
+    },
+  ]);
+
+  await page.goto("/cabinet/orders?status=active");
+
+  await expect(page).toHaveURL(/\/auth\/login/, { timeout: 10_000 });
+  const url = new URL(page.url());
+  expect(url.searchParams.get("callbackUrl")).toBe(
+    "/cabinet/orders?status=active",
+  );
 });
 
 test("renders the passwordless auth gateway", async ({ page }) => {

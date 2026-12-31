@@ -4,13 +4,47 @@ function uniqueEmail() {
   return `e2e-${crypto.randomUUID()}@example.com`;
 }
 
-test("transitions from email step to 6-slot OTP step and shows draft part passport", async ({
+type InbucketMessageSummary = { id: string };
+type InbucketMessage = { body?: { text?: string } };
+
+async function readOtpFromMailbox(email: string): Promise<string> {
+  const mailbox = email.split("@")[0];
+  let otp = "";
+
+  await expect
+    .poll(
+      async () => {
+        const listResponse = await fetch(
+          `http://localhost:9000/api/v1/mailbox/${mailbox}`,
+        );
+        if (!listResponse.ok) return "";
+        const messages =
+          (await listResponse.json()) as InbucketMessageSummary[];
+        const latest = messages[0];
+        if (!latest) return "";
+
+        const messageResponse = await fetch(
+          `http://localhost:9000/api/v1/mailbox/${mailbox}/${latest.id}`,
+        );
+        if (!messageResponse.ok) return "";
+        const message = (await messageResponse.json()) as InbucketMessage;
+        otp = message.body?.text?.match(/\b\d{6}\b/)?.[0] ?? "";
+        return otp;
+      },
+      { timeout: 10_000 },
+    )
+    .toMatch(/^\d{6}$/);
+
+  return otp;
+}
+
+test("signs in with the emailed OTP and returns to the callback destination", async ({
   page,
 }) => {
   const email = uniqueEmail();
 
   await page.goto(
-    "/auth/login?draft=1&partType=bushing&material=petgcf&d1=42&d2=34&h=30&qty=2&price=1450",
+    "/auth/login?callbackUrl=%2Fcabinet%2Forders%3Fstatus%3Dactive&draft=1&partType=bushing&material=petgcf&d1=42&d2=34&h=30&qty=2&price=1450",
   );
 
   await expect(page.getByText("Конфигурация сохранена")).toBeVisible();
@@ -25,6 +59,20 @@ test("transitions from email step to 6-slot OTP step and shows draft part passpo
   await expect(page.getByText("Введите код из письма")).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
   await expect(page.getByLabel("Цифра 1 из 6")).toBeVisible();
+
+  const otp = await readOtpFromMailbox(email);
+  await page.getByLabel("Цифра 1 из 6").fill(otp);
+
+  await expect(page).toHaveURL(/\/cabinet\/orders/, { timeout: 10_000 });
+  const url = new URL(page.url());
+  expect(url.searchParams.get("status")).toBe("active");
+  await expect(page.getByRole("button", { name: email })).toBeVisible();
+  expect(
+    await page.evaluate(() => window.localStorage.getItem("otp_email")),
+  ).toBeNull();
+
+  await page.goto("/auth/login?callbackUrl=%2Fcabinet%2Fparts");
+  await expect(page).toHaveURL(/\/cabinet\/parts$/, { timeout: 10_000 });
 });
 
 test("shows error on invalid 6-digit OTP code and clears error on next input", async ({
@@ -32,6 +80,12 @@ test("shows error on invalid 6-digit OTP code and clears error on next input", a
 }) => {
   const email = uniqueEmail();
 
+  await page.route("**/api/auth/email-otp/send-verification-otp", (route) =>
+    route.fulfill({ json: { success: true } }),
+  );
+  await page.route("**/api/auth/sign-in/email-otp", (route) =>
+    route.fulfill({ status: 400, json: { code: "INVALID_OTP" } }),
+  );
   await page.goto("/auth/login");
   await page.getByLabel("Рабочая или личная почта").fill(email);
   await page.getByRole("button", { name: "Получить код" }).click();
@@ -48,6 +102,27 @@ test("shows error on invalid 6-digit OTP code and clears error on next input", a
   // При начале повторного ввода ошибка сразу сбрасывается
   await page.getByLabel("Цифра 6 из 6").press("Backspace");
   await expect(page.getByTestId("otp-error-message")).toBeHidden();
+});
+
+test("explains OTP rate limiting instead of blaming the code", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("otp_email", "limited@example.com");
+  });
+  await page.route("**/api/auth/sign-in/email-otp", (route) =>
+    route.fulfill({
+      status: 429,
+      json: { message: "Too many requests. Please try again later." },
+    }),
+  );
+  await page.goto("/auth/otp");
+
+  await page.getByLabel("Цифра 1 из 6").fill("123456");
+
+  await expect(page.getByTestId("otp-error-message")).toHaveText(
+    "Слишком много попыток. Подождите около минуты и попробуйте снова",
+  );
 });
 
 test("keeps six OTP slots visible and preserves positions when a middle digit is removed", async ({

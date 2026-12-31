@@ -1,6 +1,6 @@
 import "server-only";
 
-import { initAuth } from "@paramlab/auth";
+import { EMAIL_OTP_EXPIRES_IN_SECONDS, initAuth } from "@paramlab/auth";
 import { env, logger } from "@paramlab/config";
 import { dispatchEmail } from "@paramlab/jobs";
 import { nextCookies } from "better-auth/next-js";
@@ -75,7 +75,11 @@ export const auth = initAuth({
           type === "sign-in"
             ? "Ваш код для входа в ParamLab"
             : "Подтвердите адрес электронной почты",
-        props: { otp, isSignUp: type !== "sign-in" },
+        props: {
+          otp,
+          isSignUp: type !== "sign-in",
+          expiresInMinutes: EMAIL_OTP_EXPIRES_IN_SECONDS / 60,
+        },
       });
     }
   },
