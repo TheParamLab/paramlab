@@ -89,7 +89,7 @@ export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <section
         aria-labelledby="tracker-title"
-        className="rounded-xl border p-4"
+        className="rounded-2xl border border-lab-border bg-card p-4 shadow-xs sm:p-5"
       >
         <h2 id="tracker-title" className="font-medium">
           Этапы заказа
@@ -266,7 +266,7 @@ export function OrderTracker({ initialOrder }: { initialOrder: Order }) {
 
       <section
         aria-labelledby="items-title"
-        className="h-fit rounded-xl border p-4"
+        className="h-fit rounded-2xl border border-lab-border bg-card p-4 shadow-xs sm:p-5"
       >
         <h2 id="items-title" className="font-medium">
           Состав заказа

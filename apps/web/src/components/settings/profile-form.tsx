@@ -8,9 +8,6 @@ import {
   profileFormSchema,
 } from "@paramlab/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { User } from "lucide-react";
-import Image from "next/image";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { orpc } from "~/orpc/react";
@@ -20,7 +17,6 @@ export function ProfileForm({
 }: {
   initialData?: ProfileFormValues;
 }) {
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   const form = useForm<ProfileFormValues>({
@@ -58,49 +54,12 @@ export function ProfileForm({
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-      {/* Avatar section */}
-      <div className="flex items-center gap-4">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-          {avatarUrl ? (
-            <Image
-              src={avatarUrl || "/placeholder.svg"}
-              alt="Аватар"
-              width={64}
-              height={64}
-              className="h-16 w-16 rounded-full object-cover"
-            />
-          ) : (
-            <User className="h-8 w-8 text-muted-foreground" />
-          )}
-        </div>
-        <Button
-          type="button"
-          className="bg-foreground text-background hover:bg-foreground/90"
-          onClick={() => document.getElementById("avatar-upload")?.click()}
-        >
-          Загрузить изображение
-        </Button>
-        <input
-          id="avatar-upload"
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) {
-              const url = URL.createObjectURL(file);
-              setAvatarUrl(url);
-            }
-          }}
-        />
-      </div>
-
       {/* Username */}
       <div className="space-y-2">
         <Label htmlFor="username">Имя пользователя</Label>
         <Input
           id="username"
-          placeholder="shadcn"
+          placeholder="Иван / ООО «Пример»"
           aria-invalid={!!errors.username}
           aria-describedby={errors.username ? "username-error" : undefined}
           {...form.register("username")}
@@ -114,15 +73,14 @@ export function ProfileForm({
             {errors.username.message}
           </p>
         )}
-        <p className="text-sm text-amber-700/70">
-          Это ваше публичное имя. Это может быть настоящее имя или псевдоним.
-          Менять его можно не чаще одного раза в 30 дней.
+        <p className="text-sm text-muted-foreground">
+          До 30 символов. Можно указать имя или название компании.
         </p>
       </div>
 
       {/* Email */}
       <div className="space-y-2">
-        <Label htmlFor="email">Электронная почта</Label>
+        <Label htmlFor="email">Почта для заказов и документов</Label>
         <Input
           id="email"
           type="email"
@@ -137,8 +95,8 @@ export function ProfileForm({
           </p>
         )}
         <p className="text-sm text-muted-foreground">
-          Подтверждённые адреса электронной почты можно изменить в настройках
-          почты.
+          На этот адрес приходят уведомления об оплате, фотоконтроле и
+          отправлении заказа.
         </p>
       </div>
 
@@ -159,16 +117,11 @@ export function ProfileForm({
           </p>
         )}
         <p className="text-sm text-muted-foreground">
-          Упоминайте других пользователей и организации через @, чтобы добавить
-          ссылку на них.
+          Необязательное поле до 160 символов.
         </p>
       </div>
 
-      <Button
-        type="submit"
-        className="bg-foreground text-background hover:bg-foreground/90"
-        disabled={updateProfile.isPending}
-      >
+      <Button type="submit" disabled={updateProfile.isPending}>
         {updateProfile.isPending ? "Обновление…" : "Обновить профиль"}
       </Button>
     </form>

@@ -13,7 +13,7 @@ export const updateAccount = protectedProcedure
       .update(user)
       .set({
         name: input.name,
-        language: input.language,
+        ...(input.language === undefined ? {} : { language: input.language }),
         updatedAt: new Date(),
       })
       .where(eq(user.id, context.session.user.id));

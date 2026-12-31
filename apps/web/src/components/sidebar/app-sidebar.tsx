@@ -19,6 +19,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Package,
+  Plus,
   UserCog,
 } from "lucide-react";
 import type { Route } from "next";
@@ -29,7 +30,7 @@ import { NavUser } from "~/components/sidebar";
 
 const productionNav = [
   {
-    title: "Обзор",
+    title: "Центр управления",
     url: paths.dashboard.root,
     icon: LayoutDashboard,
     exact: true,
@@ -39,7 +40,7 @@ const productionNav = [
 ] as const;
 
 const accountNav = [
-  { title: "Профиль и ПВЗ", url: paths.settings.root, icon: UserCog },
+  { title: "Аккаунт", url: paths.settings.root, icon: UserCog },
   { title: "Безопасность", url: paths.settings.security, icon: KeyRound },
 ] as const;
 
@@ -68,7 +69,7 @@ export function AppSidebar({
                   {APP_CONFIG.name}
                 </span>
                 <span className="truncate font-mono text-[10px] tracking-widest text-muted-foreground uppercase">
-                  Control deck
+                  Production OS
                 </span>
               </div>
             </SidebarMenuButton>
@@ -76,8 +77,23 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
+        <SidebarGroup className="pb-0">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip="Новая печать"
+                className="border border-brand/25 bg-brand/10 font-medium text-brand-soft hover:bg-brand/15 hover:text-brand-soft"
+                render={<Link href={paths.parts.root} />}
+              >
+                <Plus />
+                <span>Новая печать</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+
         <SidebarGroup>
-          <SidebarGroupLabel>Пульт производства</SidebarGroupLabel>
+          <SidebarGroupLabel>Производство</SidebarGroupLabel>
           <SidebarMenu>
             {productionNav.map((item) => (
               <SidebarMenuItem key={item.url}>

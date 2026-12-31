@@ -30,12 +30,12 @@ describe("profileFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  test("rejects a too-short username", () => {
+  test("allows an empty order signature", () => {
     const result = profileFormSchema.safeParse({
-      username: "j",
+      username: "",
       email: "jane@example.com",
     });
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
   });
 
   test("rejects an invalid email", () => {
