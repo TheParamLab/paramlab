@@ -19,7 +19,17 @@ const jsonLd = JSON.stringify(structuredData).replace(/</g, "\\u003c");
 
 // canonical только у лендинга: /cabinet и /auth не должны ссылаться на `/`.
 export const metadata: Metadata = {
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    types: {
+      "text/markdown": [
+        {
+          url: "/index.md",
+          title: "Markdown-версия главной страницы ParamLab",
+        },
+      ],
+    },
+  },
 };
 
 export default function HomePage() {

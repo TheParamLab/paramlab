@@ -42,6 +42,10 @@ const securityHeaders = [
   },
 ];
 
+const llmDiscoveryHeaders = [
+  { key: "Link", value: '</llms.txt>; rel="describedby"' },
+];
+
 export default async function createNextConfig(): Promise<NextConfig> {
   const config: NextConfig = {
     output: "standalone",
@@ -75,7 +79,12 @@ export default async function createNextConfig(): Promise<NextConfig> {
     },
 
     async headers() {
-      return [{ source: "/:path*", headers: securityHeaders }];
+      return [
+        {
+          source: "/:path*",
+          headers: [...securityHeaders, ...llmDiscoveryHeaders],
+        },
+      ];
     },
   };
 

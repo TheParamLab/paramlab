@@ -7,7 +7,17 @@ const description =
 export const metadata = {
   title,
   description,
-  alternates: { canonical: "/devices" },
+  alternates: {
+    canonical: "/devices",
+    types: {
+      "text/markdown": [
+        {
+          url: "/devices/index.md",
+          title: "Markdown-версия каталога устройств ParamLab",
+        },
+      ],
+    },
+  },
   openGraph: {
     title,
     description,

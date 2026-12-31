@@ -12,6 +12,7 @@ import { GuardSensors } from "../guard-sensors";
 import { Notify } from "../notify";
 import { photos } from "../photos";
 import { RoyDemo } from "../roy-demo";
+import { deviceStructuredData } from "../structured-data";
 
 type Props = { params: Promise<{ slug: string }> };
 export function generateStaticParams() {
@@ -30,7 +31,17 @@ export async function generateMetadata(props: Props) {
   return {
     title,
     description: device.description,
-    alternates: { canonical: url },
+    alternates: {
+      canonical: url,
+      types: {
+        "text/markdown": [
+          {
+            url: `${url}/index.md`,
+            title: `Markdown-версия страницы ${device.name}`,
+          },
+        ],
+      },
+    },
     openGraph: {
       title,
       url,
@@ -42,8 +53,16 @@ export async function generateMetadata(props: Props) {
 export default async function DevicePage(props: Props) {
   const device = await resolveDevice(props);
   const images = photos[device.slug];
+  const jsonLd = JSON.stringify(
+    deviceStructuredData(device, [images.cover.src, images.detail.src]),
+  ).replace(/</g, "\\u003c");
   return (
     <>
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: статический JSON-LD из данных каталога, `<` экранирован
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
       <Link
         className="mb-7 inline-flex items-center gap-2 text-sm text-lab-muted hover:text-lab-text"
         href="/devices"
@@ -91,13 +110,18 @@ export default async function DevicePage(props: Props) {
             </p>
             {device.slug === "guard" && (
               <div className="flex flex-wrap gap-x-5">
-              <a className="mb-5 inline-flex font-medium text-lab-cyan underline underline-offset-4" href="#sensor-hub">Подключить датчики ↓</a>
-              <a
-                href="#guard-ai"
-                className="mb-5 inline-flex font-medium text-lab-cyan underline underline-offset-4"
-              >
-                Попробовать разбор поездки в Guard AI ↓
-              </a>
+                <a
+                  className="mb-5 inline-flex font-medium text-lab-cyan underline underline-offset-4"
+                  href="#sensor-hub"
+                >
+                  Подключить датчики ↓
+                </a>
+                <a
+                  href="#guard-ai"
+                  className="mb-5 inline-flex font-medium text-lab-cyan underline underline-offset-4"
+                >
+                  Попробовать разбор поездки в Guard AI ↓
+                </a>
               </div>
             )}
             <div

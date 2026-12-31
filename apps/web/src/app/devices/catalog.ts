@@ -1,4 +1,4 @@
-type Device = {
+export type Device = {
   slug: keyof typeof import("./photos").photos;
   name: string;
   category: string;
