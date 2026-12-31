@@ -6,7 +6,7 @@ import { cn, toast } from "@paramlab/ui";
 import { ArrowRight, Mail, ShieldCheck } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Route } from "next";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -27,6 +27,53 @@ type EmailStepValues = z.infer<typeof emailStepSchema>;
 
 const RESEND_COOLDOWN_SECONDS = 60;
 const OTP_ERROR_MESSAGE = "Код не совпал или истёк. Проверьте письмо";
+const OTP_RATE_LIMIT_ERROR_MESSAGE =
+  "Слишком много попыток. Подождите около минуты и попробуйте снова";
+const OTP_LOCKED_ERROR_MESSAGE =
+  "Код заблокирован после нескольких неверных попыток. Отправьте новый код";
+
+function isRateLimited(error: { status?: unknown }): boolean {
+  return error.status === 429;
+}
+
+function resolveOtpErrorMessage(error: {
+  status?: unknown;
+  code?: unknown;
+}): string {
+  if (isRateLimited(error)) return OTP_RATE_LIMIT_ERROR_MESSAGE;
+  if (error.code === "TOO_MANY_ATTEMPTS") return OTP_LOCKED_ERROR_MESSAGE;
+  return OTP_ERROR_MESSAGE;
+}
+
+type AuthSearchParams = ReturnType<typeof useSearchParams>;
+
+function resolvePostAuthDestination(searchParams: AuthSearchParams): Route {
+  const callback = normalizeAuthCallback(
+    searchParams.get("callbackUrl"),
+    window.location.origin,
+  );
+  if (callback) return callback as Route;
+
+  const hasDraft =
+    hasStoredDraftPart() ||
+    readDraftPartFromSearchParams(searchParams) !== null;
+
+  if (hasDraft) {
+    return paths.parts.root;
+  }
+
+  return paths.dashboard.root;
+}
+
+export function PostAuthRedirect() {
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    window.location.replace(resolvePostAuthDestination(searchParams));
+  }, [searchParams]);
+
+  return null;
+}
 
 function formatCountdownTimer(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -57,7 +104,6 @@ interface AuthCardProps {
 }
 
 export function AuthCard({ initialStep = "method", className }: AuthCardProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const prefersReducedMotion = Boolean(useReducedMotion());
 
@@ -109,24 +155,6 @@ export function AuthCard({ initialStep = "method", className }: AuthCardProps) {
     return () => window.clearTimeout(timerId);
   }, [step, countdown]);
 
-  function resolvePostAuthDestination(): Route {
-    const callback = normalizeAuthCallback(
-      searchParams.get("callbackUrl"),
-      window.location.origin,
-    );
-    if (callback) return callback as Route;
-
-    const hasDraft =
-      hasStoredDraftPart() ||
-      readDraftPartFromSearchParams(searchParams) !== null;
-
-    if (hasDraft) {
-      return paths.parts.root;
-    }
-
-    return paths.dashboard.root;
-  }
-
   async function handleSendOtp(values: EmailStepValues) {
     const cleanEmail = values.email.trim();
     setIsSendingCode(true);
@@ -140,7 +168,9 @@ export function AuthCard({ initialStep = "method", className }: AuthCardProps) {
 
       if (error) {
         toast.error(
-          error.message || "Не удалось отправить код. Попробуйте ещё раз.",
+          isRateLimited(error)
+            ? OTP_RATE_LIMIT_ERROR_MESSAGE
+            : error.message || "Не удалось отправить код. Попробуйте ещё раз.",
         );
         return;
       }
@@ -179,12 +209,17 @@ export function AuthCard({ initialStep = "method", className }: AuthCardProps) {
       });
 
       if (error) {
-        setOtpError(OTP_ERROR_MESSAGE);
+        setOtpError(resolveOtpErrorMessage(error));
         return;
       }
 
-      const destination = resolvePostAuthDestination();
-      router.push(destination);
+      try {
+        window.localStorage.removeItem("otp_email");
+      } catch {
+        // Хранилище может быть недоступно; на вход это уже не влияет.
+      }
+
+      window.location.replace(resolvePostAuthDestination(searchParams));
     } catch {
       setOtpError(OTP_ERROR_MESSAGE);
     } finally {
@@ -208,8 +243,10 @@ export function AuthCard({ initialStep = "method", className }: AuthCardProps) {
 
       if (error) {
         toast.error(
-          error.message ||
-            "Не удалось отправить код повторно. Попробуйте позже.",
+          isRateLimited(error)
+            ? OTP_RATE_LIMIT_ERROR_MESSAGE
+            : error.message ||
+                "Не удалось отправить код повторно. Попробуйте позже.",
         );
         return;
       }

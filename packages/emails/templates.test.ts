@@ -8,7 +8,7 @@ import WelcomeEmail from "./emails/welcome";
 
 const templates = {
   welcome: WelcomeEmail({ username: "Инженер" }),
-  "otp-sign-in": OtpSignInEmail({ otp: "482916" }),
+  "otp-sign-in": OtpSignInEmail({ otp: "482916", expiresInMinutes: 10 }),
   "reset-password": ResetPasswordEmail({}),
   "order-status": OrderStatusEmail({
     customerName: "Максим",

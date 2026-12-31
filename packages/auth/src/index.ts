@@ -7,6 +7,9 @@ import { admin, emailOTP } from "better-auth/plugins";
 
 import { ADMIN_ROLE, hasAdminRole, isAdminEmail } from "./roles";
 
+/** OTP TTL must match the promise in the sign-in email template. */
+export const EMAIL_OTP_EXPIRES_IN_SECONDS = 10 * 60;
+
 export function initAuth<
   TExtraPlugins extends BetterAuthPlugin[] = [],
 >(options: {
@@ -82,6 +85,7 @@ export function initAuth<
     },
     plugins: [
       emailOTP({
+        expiresIn: EMAIL_OTP_EXPIRES_IN_SECONDS,
         async sendVerificationOTP(data) {
           logger.info("auth.verification_otp_generated", {
             email: data.email,

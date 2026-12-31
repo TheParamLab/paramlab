@@ -31,7 +31,6 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { authClient } from "~/auth/client";
 
@@ -55,7 +54,6 @@ export function NavUser({
 }) {
   const { isMobile } = useSidebar();
   const { themeMode, setTheme } = useTheme();
-  const router = useRouter();
   const queryClient = useQueryClient();
   const initials = getInitials(user.name);
 
@@ -70,7 +68,7 @@ export function NavUser({
     // Кеш запросов живёт до перезагрузки: без сброса
     // следующий пользователь этой вкладки увидел бы чужие данные.
     queryClient.clear();
-    router.push(paths.auth.login);
+    window.location.replace(paths.auth.login);
   };
 
   return (

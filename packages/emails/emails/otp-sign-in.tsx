@@ -10,9 +10,11 @@ import {
 export default function OtpSignInEmail({
   otp = "123456",
   isSignUp = false,
+  expiresInMinutes,
 }: {
   otp: string;
   isSignUp?: boolean;
+  expiresInMinutes: number;
 }) {
   const action = isSignUp ? "Регистрация" : "Вход";
   const actionGenitive = isSignUp ? "регистрации" : "входа";
@@ -31,7 +33,7 @@ export default function OtpSignInEmail({
     >
       <EmailParagraph muted>
         Введите одноразовый код, чтобы завершить {actionAccusative}. Он
-        действителен в течение 10 минут.
+        действителен в течение {expiresInMinutes} минут.
       </EmailParagraph>
 
       <EmailPanel className="my-[24px] px-[20px] py-[22px] text-center">
@@ -42,7 +44,7 @@ export default function OtpSignInEmail({
           {otp}
         </Text>
         <Text className="m-0 font-mono text-[10px] font-medium uppercase leading-[15px] tracking-[1.2px] text-lab-cyan">
-          TTL · 10 min
+          TTL · {expiresInMinutes} min
         </Text>
       </EmailPanel>
 

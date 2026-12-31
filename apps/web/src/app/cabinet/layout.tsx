@@ -7,6 +7,7 @@ import {
   Skeleton,
 } from "@paramlab/ui";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import { getSession } from "~/auth/server";
@@ -39,7 +40,15 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
 async function SessionSidebar() {
   const session = await getSession();
   // proxy.ts уже редиректит без cookie сессии — здесь проверка обязательна.
-  if (!session?.user) redirect(paths.auth.login);
+  if (!session?.user) {
+    const currentPath = (await headers()).get("x-paramlab-request-path");
+    if (currentPath?.startsWith("/") && !currentPath.startsWith("//")) {
+      redirect(
+        `${paths.auth.login}?callbackUrl=${encodeURIComponent(currentPath)}`,
+      );
+    }
+    redirect(paths.auth.login);
+  }
 
   return (
     <AppSidebar

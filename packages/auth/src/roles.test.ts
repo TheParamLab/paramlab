@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { eq, user } from "@paramlab/db";
+import { eq, user, verification } from "@paramlab/db";
 import { createTestDb } from "@paramlab/db/testing";
 
-import { initAuth } from ".";
+import { EMAIL_OTP_EXPIRES_IN_SECONDS, initAuth } from ".";
 import { hasAdminRole, isAdmin } from "./roles";
 
 // ADMIN_EMAILS is pinned by test/setup.ts (and packages/api/test/setup.ts).
@@ -69,5 +69,22 @@ describe("ADMIN_EMAILS bootstrap hooks", () => {
     });
 
     expect(await roleOf(ADMIN_EMAIL)).toBe("admin");
+  });
+
+  it("issues sign-in OTPs with the expiry promised in the email", async () => {
+    const email = "otp-expiry@test.local";
+
+    await auth.api.sendVerificationOTP({
+      body: { email, type: "sign-in" },
+    });
+
+    const [row] = await testDb.db
+      .select()
+      .from(verification)
+      .where(eq(verification.identifier, `sign-in-otp-${email}`));
+    if (!row) throw new Error("OTP verification row was not created");
+    const lifetimeMs = row.expiresAt.getTime() - row.createdAt.getTime();
+    expect(lifetimeMs).toBeGreaterThan(9 * 60 * 1000);
+    expect(lifetimeMs).toBeLessThanOrEqual(EMAIL_OTP_EXPIRES_IN_SECONDS * 1000);
   });
 });

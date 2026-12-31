@@ -3,7 +3,7 @@ volumes:
 services:
   inbucket:
     restart: always
-    image: inbucket/inbucket:latest
+    image: inbucket/inbucket:3.2.0
     container_name: inbucket
     ports:
       - 9000:9000
