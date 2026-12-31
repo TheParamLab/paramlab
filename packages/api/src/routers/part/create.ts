@@ -65,6 +65,7 @@ export const create = protectedProcedure
         ? input.volumeCm3
         : null;
     let massGrams = input.massGrams;
+    let verifiedStl: Uint8Array | null = null;
 
     // Цена STL зависит только от измерений, полученных из самого файла.
     if (format === "stl") {
@@ -86,10 +87,7 @@ export const create = protectedProcedure
       const mesh = parseStl(toArrayBuffer(bytes));
       if (!mesh) throw errors.BAD_REQUEST();
 
-      // Ссылку для загрузки можно использовать повторно. Заказ ссылается
-      // на проверенные байты под ключом, для которого PUT-ссылок нет.
-      fileKey = `verified-parts/${crypto.randomUUID()}.stl`;
-      await context.storage.storeObject(fileKey, bytes);
+      verifiedStl = bytes;
       size = mesh.size;
       volumeCm3 = mesh.volumeCm3;
       massGrams = estimateMassFromVolume(mesh.volumeCm3, input.materialId);
@@ -104,6 +102,12 @@ export const create = protectedProcedure
       ) {
         throw errors.INVALID_COLOR_CONFIG();
       }
+    }
+
+    if (verifiedStl) {
+      // Заказ ссылается на проверенные байты под ключом, для которого PUT-ссылок нет.
+      fileKey = `verified-parts/${crypto.randomUUID()}.stl`;
+      await context.storage.storeObject(fileKey, verifiedStl);
     }
 
     const [part] = await context.db

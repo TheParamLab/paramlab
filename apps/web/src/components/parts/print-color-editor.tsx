@@ -18,8 +18,8 @@ import { Plus, X } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import {
+  ensureProjectPauseColorChange,
   type PrintProjectAnalysis,
-  printColorConfigForProject,
 } from "~/lib/3mf-project";
 
 function FilamentColorSwatches({
@@ -79,7 +79,10 @@ export function PrintColorEditor({
   const pauseChange = pause
     ? changes.find((change) => change.layer === pause.layer)
     : null;
-  const generatedProjectConfig = printColorConfigForProject(project);
+  const colorBeforePause =
+    (pauseChange && changes[changes.indexOf(pauseChange) - 1]?.color) ??
+    value.baseColor;
+  const atChangeLimit = changes.length >= MAX_LAYER_COLOR_CHANGES;
   const layerHeight = printLayerHeightMm(value);
   const firstLayerHeight = printFirstLayerHeightMm(value);
 
@@ -114,17 +117,7 @@ export function PrintColorEditor({
   }
 
   function applyProjectPause() {
-    const generatedChange = generatedProjectConfig?.layerChanges[0];
-    if (!generatedProjectConfig || !generatedChange) return;
-    onChange({
-      ...value,
-      layerHeightMm: generatedProjectConfig.layerHeightMm,
-      firstLayerHeightMm: generatedProjectConfig.firstLayerHeightMm,
-      layerChanges: sortedLayerChanges({
-        ...value,
-        layerChanges: [...value.layerChanges, generatedChange],
-      }),
-    });
+    onChange(ensureProjectPauseColorChange(value, project));
   }
 
   return (
@@ -137,6 +130,23 @@ export function PrintColorEditor({
             ` · первый ${firstLayerHeight} мм`}
         </span>
       </div>
+
+      {project?.unsupportedLayerHeights && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Высоты слоёв из 3MF не поддерживаются. Переходы можно настроить
+          вручную с указанной выше высотой слоя или загрузить 3MF с другим
+          профилем.
+        </p>
+      )}
+
+      {project && project.pauseCount > 1 && (
+        <p role="status" className="text-xs text-muted-foreground">
+          В 3MF несколько пауз или смен филамента.
+          {pause
+            ? " Автоматически привязан только первый подходящий переход. Остальные можно задать вручную."
+            : " Ни один переход не удалось привязать к слою. Переходы можно задать вручную."}
+        </p>
+      )}
 
       {pause && (
         <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 text-sm">
@@ -154,12 +164,19 @@ export function PrintColorEditor({
             , затем рельеф продолжится выбранным цветом. Высоту перехода менять
             нельзя — она уже зашита в проект.
           </p>
+          {!pauseChange && atChangeLimit && (
+            <p role="alert" className="mt-2 text-xs text-destructive">
+              Достигнут лимит смен цвета. Удалите один из переходов, затем
+              привяжите цвет к переходу из 3MF.
+            </p>
+          )}
           {!pauseChange && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               className="mt-3"
+              disabled={atChangeLimit}
               onClick={applyProjectPause}
             >
               {pause.kind === "pause"
@@ -203,7 +220,7 @@ export function PrintColorEditor({
             type="button"
             variant="outline"
             size="sm"
-            disabled={changes.length >= MAX_LAYER_COLOR_CHANGES || maxLayer < 2}
+            disabled={atChangeLimit || maxLayer < 2}
             onClick={addChange}
           >
             <Plus data-icon="inline-start" />
@@ -211,9 +228,10 @@ export function PrintColorEditor({
           </Button>
         </div>
 
-        {pauseChange?.color === value.baseColor && (
+        {pauseChange?.color === colorBeforePause && (
           <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-            Цвет рельефа совпадает с цветом основы — переход не будет виден.
+            Цвет после перехода совпадает с цветом предыдущего слоя — переход не
+            будет виден.
           </p>
         )}
 

@@ -5,12 +5,14 @@ import { Button, toast } from "@paramlab/ui";
 import {
   defaultPrintColorConfig,
   type PrintColorConfig,
+  printColorConfigSchema,
 } from "@paramlab/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import {
   ensureProjectPauseColorChange,
+  hasMissingProjectPause,
   isUntouchedDefaultColorConfig,
   printColorConfigForProject,
 } from "~/lib/3mf-project";
@@ -39,7 +41,7 @@ export function PartColorSettings({ part }: { part: Part }) {
 
   useEffect(() => {
     const project = model.project;
-    if (projectColorsApplied.current || !project?.pause) return;
+    if (projectColorsApplied.current || !project) return;
     projectColorsApplied.current = true;
     const generated = printColorConfigForProject(project);
     const hasSavedConfig = Boolean(
@@ -65,7 +67,12 @@ export function PartColorSettings({ part }: { part: Part }) {
       );
       if (!variables.colorConfig) {
         setColorConfig(
-          part.lastOrder?.colorConfig ?? defaultPrintColorConfig(),
+          ensureProjectPauseColorChange(
+            part.lastOrder?.colorConfig ??
+              printColorConfigForProject(model.project) ??
+              defaultPrintColorConfig(),
+            model.project,
+          ),
         );
       }
       await queryClient.invalidateQueries({ queryKey: orpc.part.key() });
@@ -91,7 +98,11 @@ export function PartColorSettings({ part }: { part: Part }) {
       />
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          disabled={save.isPending}
+          disabled={
+            save.isPending ||
+            hasMissingProjectPause(colorConfig, model.project) ||
+            !printColorConfigSchema.safeParse(colorConfig).success
+          }
           onClick={() => save.mutate({ id: part.id, colorConfig })}
         >
           {save.isPending ? "Сохраняем…" : "Сохранить цвета"}

@@ -254,6 +254,39 @@ describe("part", () => {
     });
   });
 
+  it("rejects an out-of-bounds STL color change before writing a verified copy", async () => {
+    const session = await createSession(api.db);
+    const context = api.context(session);
+    const bytes = new Uint8Array(binaryTetrahedron());
+    const upload = await call(
+      partRouter.requestUpload,
+      { fileName: "tetra.stl", fileSize: bytes.byteLength },
+      { context },
+    );
+    api.upload(upload.file.key, bytes.byteLength, bytes);
+    const store = spyOn(context.storage, "storeObject");
+
+    await expect(
+      call(
+        partRouter.create,
+        {
+          name: "Тетраэдр",
+          fileName: "tetra.stl",
+          fileKey: upload.file.key,
+          fileSize: bytes.byteLength,
+          massGrams: 50,
+          materialId: "petg",
+          colorConfig: {
+            baseColor: "red",
+            layerChanges: [{ layer: 151, color: "blue" }],
+          },
+        },
+        { context },
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_COLOR_CONFIG" });
+    expect(store).not.toHaveBeenCalled();
+  });
+
   it("rejects an STL file that does not parse", async () => {
     const session = await createSession(api.db);
     const garbage = new TextEncoder().encode("not an stl at all");

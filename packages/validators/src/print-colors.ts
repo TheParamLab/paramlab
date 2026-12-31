@@ -54,6 +54,7 @@ export function nearestFilamentColorId(hex: string): FilamentColorId | null {
 
 export const PRINT_LAYER_HEIGHT_MM = 0.2;
 export const MAX_LAYER_COLOR_CHANGES = 8;
+export const MAX_PRINT_LAYER = 20_000;
 
 const filamentColorSchema = z.enum(FILAMENT_COLOR_IDS);
 const layerHeightSchema = z.number().positive().min(0.08).max(0.6);
@@ -64,7 +65,7 @@ export const printColorConfigSchema = z
     layerChanges: z
       .array(
         z.object({
-          layer: z.number().int().min(2).max(20_000),
+          layer: z.number().int().min(2).max(MAX_PRINT_LAYER),
           color: filamentColorSchema,
         }),
       )

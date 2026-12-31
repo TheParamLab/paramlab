@@ -1,7 +1,10 @@
 import {
+  MAX_LAYER_COLOR_CHANGES,
+  MAX_PRINT_LAYER,
   nearestFilamentColorId,
   PRINT_LAYER_HEIGHT_MM,
   type PrintColorConfig,
+  printColorConfigSchema,
 } from "@paramlab/validators";
 import { strFromU8, unzipSync } from "fflate";
 
@@ -21,6 +24,8 @@ export interface PrintProjectPause {
 
 export interface PrintProjectAnalysis {
   pause: PrintProjectPause | null;
+  pauseCount: number;
+  unsupportedLayerHeights: boolean;
   layerHeightMm: number | null;
   firstLayerHeightMm: number | null;
   filamentColorHex: string | null;
@@ -30,6 +35,7 @@ export interface PrintProjectAnalysis {
   printerSettingsId: string | null;
 }
 
+const MAX_PROJECT_ENTRY_BYTES = 5 * 1024 * 1024;
 const PROJECT_SETTINGS = "Metadata/project_settings.config";
 const CUSTOM_GCODE = "Metadata/custom_gcode_per_layer.xml";
 
@@ -43,8 +49,18 @@ export function analyze3mfProject(
 ): PrintProjectAnalysis | null {
   try {
     const files = unzipSync(new Uint8Array(buffer), {
-      filter: (file) =>
-        file.name === PROJECT_SETTINGS || file.name === CUSTOM_GCODE,
+      filter: (file) => {
+        if (file.name !== PROJECT_SETTINGS && file.name !== CUSTOM_GCODE) {
+          return false;
+        }
+        if (
+          file.originalSize > MAX_PROJECT_ENTRY_BYTES ||
+          (file.compression === 0 && file.size > MAX_PROJECT_ENTRY_BYTES)
+        ) {
+          throw new Error("3MF project metadata exceeds the size limit");
+        }
+        return true;
+      },
     });
     const settingsFile = files[PROJECT_SETTINGS];
     const customGcodeFile = files[CUSTOM_GCODE];
@@ -58,8 +74,15 @@ export function analyze3mfProject(
     );
     const filamentColorHexes = stringValues(settings.filament_colour);
     const filamentTypes = stringValues(settings.filament_type);
+    const unsupportedLayerHeights = !printColorConfigSchema.safeParse({
+      baseColor: "gray",
+      layerHeightMm: layerHeightMm ?? undefined,
+      firstLayerHeightMm: firstLayerHeightMm ?? undefined,
+    }).success;
     const analysis: PrintProjectAnalysis = {
       pause: null,
+      pauseCount: 0,
+      unsupportedLayerHeights,
       layerHeightMm,
       firstLayerHeightMm,
       filamentColorHex: filamentColorHexes[0] ?? null,
@@ -69,21 +92,28 @@ export function analyze3mfProject(
       printerSettingsId: stringSetting(settings, "printer_settings_id"),
     };
 
-    if (!customGcodeFile) return analysis;
-    const pause = firstPause(strFromU8(customGcodeFile));
-    if (!pause) return analysis;
+    if (!customGcodeFile || unsupportedLayerHeights) return analysis;
 
     const layerHeight = layerHeightMm ?? PRINT_LAYER_HEIGHT_MM;
-    const firstLayerHeight = firstLayerHeightMm ?? PRINT_LAYER_HEIGHT_MM;
-    const rawLayer = (pause.topZ - firstLayerHeight) / layerHeight + 1;
-    const layer = Math.round(rawLayer);
-    if (layer < 2 || Math.abs(rawLayer - layer) > 0.2) return analysis;
+    const firstLayerHeight = firstLayerHeightMm ?? layerHeight;
+    for (const pause of projectPauses(strFromU8(customGcodeFile))) {
+      analysis.pauseCount++;
+      const rawLayer = (pause.topZ - firstLayerHeight) / layerHeight + 1;
+      const layer = Math.round(rawLayer);
+      if (
+        analysis.pause ||
+        layer < 2 ||
+        layer > MAX_PRINT_LAYER ||
+        Math.abs(rawLayer - layer) > 0.2
+      )
+        continue;
 
-    analysis.pause = {
-      ...pause,
-      layer,
-      colorStartZ: firstLayerHeight + (layer - 2) * layerHeight,
-    };
+      analysis.pause = {
+        ...pause,
+        layer,
+        colorStartZ: firstLayerHeight + (layer - 2) * layerHeight,
+      };
+    }
     return analysis;
   } catch {
     return null;
@@ -95,13 +125,22 @@ export function printColorConfigForProject(
   project: PrintProjectAnalysis | null,
 ): PrintColorConfig | null {
   const pause = project?.pause;
-  if (!project || !pause) return null;
+  if (!project) return null;
+  if (
+    !pause &&
+    project.layerHeightMm == null &&
+    project.firstLayerHeightMm == null
+  ) {
+    return null;
+  }
   const baseColor =
     (project.filamentColorHex
       ? nearestFilamentColorId(project.filamentColorHex)
       : null) ?? "gray";
+  if (project.unsupportedLayerHeights) return { baseColor, layerChanges: [] };
+
   const reliefHex =
-    (pause.kind === "tool_change" && pause.extruder != null
+    (pause?.kind === "tool_change" && pause.extruder != null
       ? project.filamentColorHexes[pause.extruder - 1]
       : null) ?? project.filamentColorHexes[1];
   const reliefColor =
@@ -109,7 +148,7 @@ export function printColorConfigForProject(
     (baseColor === "white" ? "black" : "white");
   return {
     baseColor,
-    layerChanges: [{ layer: pause.layer, color: reliefColor }],
+    layerChanges: pause ? [{ layer: pause.layer, color: reliefColor }] : [],
     ...(project.layerHeightMm != null
       ? { layerHeightMm: project.layerHeightMm }
       : {}),
@@ -130,27 +169,38 @@ export function isUntouchedDefaultColorConfig(config: PrintColorConfig) {
 }
 
 /**
- * Добавляет в уже существующую конфигурацию обязательную смену цвета на
- * паузе из 3MF. Пользовательские цвета не перезаписываются.
+ * Переносит высоты слоёв из 3MF и добавляет переход на паузе, если есть место.
+ * Пользовательские цвета не перезаписываются.
  */
 export function ensureProjectPauseColorChange(
   config: PrintColorConfig,
   project: PrintProjectAnalysis | null,
 ): PrintColorConfig {
   const generated = printColorConfigForProject(project);
-  const generatedChange = generated?.layerChanges[0];
-  if (!generated || !generatedChange) return config;
+  if (!generated || project?.unsupportedLayerHeights) return config;
+  const generatedChange = generated.layerChanges[0];
   return {
     ...config,
-    layerHeightMm: generated.layerHeightMm ?? config.layerHeightMm,
-    firstLayerHeightMm:
-      generated.firstLayerHeightMm ?? config.firstLayerHeightMm,
-    layerChanges: config.layerChanges.some(
-      (change) => change.layer === generatedChange.layer,
-    )
-      ? config.layerChanges
-      : [...config.layerChanges, generatedChange],
+    layerHeightMm: generated.layerHeightMm,
+    firstLayerHeightMm: generated.firstLayerHeightMm,
+    layerChanges:
+      generatedChange &&
+      config.layerChanges.length < MAX_LAYER_COLOR_CHANGES &&
+      hasMissingProjectPause(config, project)
+        ? [...config.layerChanges, generatedChange]
+        : config.layerChanges,
   };
+}
+
+export function hasMissingProjectPause(
+  config: PrintColorConfig,
+  project: PrintProjectAnalysis | null,
+) {
+  const pause = project?.pause;
+  return (
+    !!pause &&
+    !config.layerChanges.some((change) => change.layer === pause.layer)
+  );
 }
 
 function parseSettings(source: string): Record<string, unknown> {
@@ -202,25 +252,25 @@ function stringSetting(settings: Record<string, unknown>, key: string) {
   return value.trim();
 }
 
-function firstPause(xml: string) {
+function* projectPauses(xml: string) {
   for (const match of xml.matchAll(/<layer\b[^>]*>/g)) {
     const attrs = attributes(match[0]);
     const gcode = attrs.gcode ?? attrs.extra ?? "";
     const type = attrs.type ?? "";
-    const manualPause = /(^|\s)(PAUSE|M600|M601)(\s|;|$)/i.test(gcode);
+    const manualPause =
+      type === "1" || /(^|\s)(PAUSE|M600|M601)(\s|;|$)/i.test(gcode);
     const toolChange = type === "2" || /tool_change/i.test(gcode);
     if (!manualPause && !toolChange) continue;
     const topZ = Number.parseFloat(attrs.top_z ?? "");
     if (!Number.isFinite(topZ) || topZ <= 0) continue;
     const extruder = Number.parseInt(attrs.extruder ?? "", 10);
-    return {
+    yield {
       topZ,
       kind: manualPause ? ("pause" as const) : ("tool_change" as const),
       extruder: Number.isFinite(extruder) ? extruder : null,
       gcode,
     };
   }
-  return null;
 }
 
 function attributes(tag: string) {

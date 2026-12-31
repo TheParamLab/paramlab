@@ -1,9 +1,14 @@
 import { describe, expect, test } from "bun:test";
+import {
+  MAX_LAYER_COLOR_CHANGES,
+  printColorConfigSchema,
+} from "@paramlab/validators";
 import { strToU8, zipSync } from "fflate";
 
 import {
   analyze3mfProject,
   ensureProjectPauseColorChange,
+  hasMissingProjectPause,
   printColorConfigForProject,
 } from "./3mf-project";
 
@@ -96,16 +101,90 @@ describe("analyze3mfProject", () => {
     expect(analysis?.pause?.layer).toBe(18);
   });
 
-  test("returns no pause for a plain 3MF without custom layer gcode", () => {
+  test("keeps project layer heights without custom layer gcode", () => {
     const archive = zipSync({
       "Metadata/project_settings.config": strToU8(
-        JSON.stringify({ layer_height: "0.2" }),
+        JSON.stringify({ layer_height: "0.12", first_layer_height: "0.3" }),
       ),
     }).buffer as ArrayBuffer;
 
     const analysis = analyze3mfProject(archive);
-    expect(analysis?.layerHeightMm).toBe(0.2);
     expect(analysis?.pause).toBeNull();
-    expect(printColorConfigForProject(analysis)).toBeNull();
+    expect(printColorConfigForProject(analysis)).toEqual({
+      baseColor: "gray",
+      layerChanges: [],
+      layerHeightMm: 0.12,
+      firstLayerHeightMm: 0.3,
+    });
+  });
+
+  test("skips an unmappable event, recognizes a Bambu pause, and counts later events", () => {
+    const analysis = analyze3mfProject(
+      projectArchive({
+        layerHeight: "0.1",
+        firstLayerHeight: "",
+        pauseXml: `<plate>
+        <layer top_z="0.15" type="2" gcode="tool_change"/>
+        <layer top_z="3.0" type="1" gcode="M400 U1"/>
+        <layer top_z="4.0" type="2" gcode="tool_change"/>
+      </plate>`,
+      }),
+    );
+
+    expect(analysis?.pauseCount).toBe(3);
+    expect(analysis?.pause).toMatchObject({ kind: "pause", layer: 30 });
+    expect(analysis?.pause?.colorStartZ).toBeCloseTo(2.9);
+    expect(
+      printColorConfigForProject(analysis)?.firstLayerHeightMm,
+    ).toBeUndefined();
+  });
+
+  test("keeps saved colors at the limit until the user frees a slot", () => {
+    const analysis = analyze3mfProject(projectArchive());
+    const saved = {
+      baseColor: "red" as const,
+      layerChanges: Array.from({ length: MAX_LAYER_COLOR_CHANGES }, (_, i) => ({
+        layer: i + 2,
+        color: "black" as const,
+      })),
+    };
+    const full = ensureProjectPauseColorChange(saved, analysis);
+    expect(full.layerChanges).toEqual(saved.layerChanges);
+    expect(hasMissingProjectPause(full, analysis)).toBe(true);
+    expect(printColorConfigSchema.safeParse(full).success).toBe(true);
+
+    const remaining = full.layerChanges.slice(1);
+    const resolved = ensureProjectPauseColorChange(
+      { ...full, layerChanges: remaining },
+      analysis,
+    );
+    expect(resolved.layerChanges).toEqual([
+      ...remaining,
+      { layer: 18, color: "white" },
+    ]);
+    expect(hasMissingProjectPause(resolved, analysis)).toBe(false);
+    expect(printColorConfigSchema.safeParse(resolved).success).toBe(true);
+  });
+
+  test("allows a valid manual color config for unsupported project heights", () => {
+    const analysis = analyze3mfProject(projectArchive({ layerHeight: "0.05" }));
+    expect(analysis?.unsupportedLayerHeights).toBe(true);
+    const config = printColorConfigForProject(analysis);
+    expect(config).toEqual({ baseColor: "red", layerChanges: [] });
+    expect(printColorConfigSchema.safeParse(config).success).toBe(true);
+  });
+
+  test.each([
+    "Metadata/project_settings.config",
+    "Metadata/custom_gcode_per_layer.xml",
+  ])("rejects oversized project metadata in %s", (name) => {
+    const archive = zipSync(
+      {
+        "Metadata/project_settings.config": strToU8('{"layer_height":"0.2"}'),
+        [name]: new Uint8Array(5 * 1024 * 1024 + 1),
+      },
+      { level: 0 },
+    ).buffer as ArrayBuffer;
+    expect(analyze3mfProject(archive)).toBeNull();
   });
 });

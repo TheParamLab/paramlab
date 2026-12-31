@@ -26,6 +26,7 @@ import {
   type PrintColorConfig,
   packageDimensions,
   partMassFor,
+  printColorConfigSchema,
   recipientPhoneSchema,
   toInstantMaterialId,
 } from "@paramlab/validators";
@@ -59,6 +60,7 @@ import {
 
 import {
   ensureProjectPauseColorChange,
+  hasMissingProjectPause,
   isUntouchedDefaultColorConfig,
   printColorConfigForProject,
 } from "~/lib/3mf-project";
@@ -172,7 +174,7 @@ export function CheckoutExperience({
   // должен знать ни номер слоя, ни высоту перехода.
   useEffect(() => {
     const project = model.project;
-    if (projectColorsApplied.current || !project?.pause) return;
+    if (projectColorsApplied.current || !project) return;
     projectColorsApplied.current = true;
     const generated = printColorConfigForProject(project);
     const hasSavedConfig = Boolean(
@@ -201,11 +203,9 @@ export function CheckoutExperience({
   const modelHeightMm = model.mesh?.size[2] ?? size?.[2] ?? null;
   const layerLimit =
     modelHeightMm != null ? maxPrintLayer(modelHeightMm, colorConfig) : 1000;
-  const uniqueColorLayers = new Set(
-    colorConfig.layerChanges.map((change) => change.layer),
-  );
   const colorConfigValid =
-    uniqueColorLayers.size === colorConfig.layerChanges.length &&
+    printColorConfigSchema.safeParse(colorConfig).success &&
+    !hasMissingProjectPause(colorConfig, model.project) &&
     colorConfig.layerChanges.every((change) => change.layer <= layerLimit);
   const price = calcPartPrice({
     massGrams,
@@ -247,12 +247,13 @@ export function CheckoutExperience({
           deliveryPointId: point.id,
         }
       : null;
-  const quoteInput = checkoutInput
-    ? {
-        ...checkoutInput,
-        colorConfig: colorConfigValid ? colorConfig : null,
-      }
-    : null;
+  const quoteInput =
+    checkoutInput && colorConfigValid
+      ? {
+          ...checkoutInput,
+          colorConfig,
+        }
+      : null;
   const orderInput =
     checkoutInput && colorConfigValid
       ? { ...checkoutInput, colorConfig, comment: comment.trim() || null }
@@ -894,8 +895,9 @@ export function CheckoutExperience({
               )}
               {quoteInput == null && (
                 <div className="rounded-xl border border-dashed px-3 py-3 text-sm text-muted-foreground">
-                  Заполните получателя и выберите ПВЗ — здесь появится точная
-                  сумма с доставкой.
+                  {colorConfigValid
+                    ? "Заполните получателя и выберите ПВЗ — здесь появится точная сумма с доставкой."
+                    : "Проверьте переходы цвета, чтобы рассчитать стоимость."}
                 </div>
               )}
             </div>
