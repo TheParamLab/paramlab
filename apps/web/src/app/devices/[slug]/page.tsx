@@ -8,6 +8,7 @@ import { FunnelDemo } from "../funnel-demo";
 import { FunnelJournal } from "../funnel-journal";
 import { FunnelViewer } from "../funnel-viewer";
 import { GuardDemo } from "../guard-demo";
+import { GuardSensors } from "../guard-sensors";
 import { Notify } from "../notify";
 import { photos } from "../photos";
 import { RoyDemo } from "../roy-demo";
@@ -89,12 +90,15 @@ export default async function DevicePage(props: Props) {
               {device.description}
             </p>
             {device.slug === "guard" && (
+              <div className="flex flex-wrap gap-x-5">
+              <a className="mb-5 inline-flex font-medium text-lab-cyan underline underline-offset-4" href="#sensor-hub">Подключить датчики ↓</a>
               <a
                 href="#guard-ai"
                 className="mb-5 inline-flex font-medium text-lab-cyan underline underline-offset-4"
               >
                 Попробовать разбор поездки в Guard AI ↓
               </a>
+              </div>
             )}
             <div
               id="availability"
@@ -122,6 +126,7 @@ export default async function DevicePage(props: Props) {
         {device.slug === "guard" && (
           <>
             <GuardDemo />
+            <GuardSensors />
             <GuardAI />
           </>
         )}

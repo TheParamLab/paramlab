@@ -90,7 +90,7 @@ const scenarios = [
   },
 ] as const;
 
-function AlarmSound({
+export function AlarmSound({
   run,
   level,
 }: {
