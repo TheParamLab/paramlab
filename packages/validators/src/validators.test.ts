@@ -12,7 +12,12 @@ import { loginFormSchema } from "./login";
 import { createOrderSchema, partFormatFromFileName } from "./order";
 import { otpFormSchema } from "./otp";
 import { changePasswordFormSchema } from "./password";
-import { printColorConfigSchema } from "./print-colors";
+import {
+  maxPrintLayer,
+  nearestFilamentColorId,
+  printColorConfigSchema,
+  printColorLayerStartHeight,
+} from "./print-colors";
 import { profileFormSchema } from "./profile";
 
 describe("profileFormSchema", () => {
@@ -443,5 +448,25 @@ describe("printColorConfigSchema", () => {
         layerChanges: [{ layer: 12, color: "transparent" }],
       }).success,
     ).toBe(false);
+  });
+
+  test("keeps slicer layer heights and calculates exact color boundaries", () => {
+    const result = printColorConfigSchema.safeParse({
+      baseColor: "red",
+      layerChanges: [{ layer: 18, color: "white" }],
+      layerHeightMm: 0.16,
+      firstLayerHeightMm: 0.4,
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+
+    expect(printColorLayerStartHeight(result.data, 18)).toBeCloseTo(2.96);
+    expect(maxPrintLayer(3.76, result.data)).toBe(22);
+  });
+
+  test("finds the closest catalog filament color", () => {
+    expect(nearestFilamentColorId("#FF0000")).toBe("red");
+    expect(nearestFilamentColorId("#f8f8ee")).toBe("white");
+    expect(nearestFilamentColorId("not-a-color")).toBeNull();
   });
 });

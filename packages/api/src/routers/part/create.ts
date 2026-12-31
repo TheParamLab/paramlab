@@ -3,6 +3,7 @@ import { Part } from "@paramlab/db";
 import {
   createPartSchema,
   estimateMassFromVolume,
+  maxPrintLayer,
   parseStl,
   partFormatFromFileName,
   STL_SERVER_PARSE_MAX_BYTES,
@@ -21,6 +22,9 @@ import { partKeyPrefix } from "./request-upload";
 export const create = protectedProcedure
   .errors({
     BAD_REQUEST: { message: "Файл модели не найден или не поддерживается" },
+    INVALID_COLOR_CONFIG: {
+      message: "Смена цвета выходит за высоту модели",
+    },
   })
   .input(createPartSchema)
   .handler(async ({ context, input, errors }) => {
@@ -61,6 +65,7 @@ export const create = protectedProcedure
         ? input.volumeCm3
         : null;
     let massGrams = input.massGrams;
+    let verifiedStl: Uint8Array | null = null;
 
     // Цена STL зависит только от измерений, полученных из самого файла.
     if (format === "stl") {
@@ -82,13 +87,27 @@ export const create = protectedProcedure
       const mesh = parseStl(toArrayBuffer(bytes));
       if (!mesh) throw errors.BAD_REQUEST();
 
-      // Ссылку для загрузки можно использовать повторно. Заказ ссылается
-      // на проверенные байты под ключом, для которого PUT-ссылок нет.
-      fileKey = `verified-parts/${crypto.randomUUID()}.stl`;
-      await context.storage.storeObject(fileKey, bytes);
+      verifiedStl = bytes;
       size = mesh.size;
       volumeCm3 = mesh.volumeCm3;
       massGrams = estimateMassFromVolume(mesh.volumeCm3, input.materialId);
+    }
+
+    if (size && input.colorConfig) {
+      const layerLimit = maxPrintLayer(size[2], input.colorConfig);
+      if (
+        input.colorConfig.layerChanges.some(
+          (change) => change.layer > layerLimit,
+        )
+      ) {
+        throw errors.INVALID_COLOR_CONFIG();
+      }
+    }
+
+    if (verifiedStl) {
+      // Заказ ссылается на проверенные байты под ключом, для которого PUT-ссылок нет.
+      fileKey = `verified-parts/${crypto.randomUUID()}.stl`;
+      await context.storage.storeObject(fileKey, verifiedStl);
     }
 
     const [part] = await context.db
@@ -109,6 +128,7 @@ export const create = protectedProcedure
         volumeCm3,
         massGrams,
         materialId: input.materialId,
+        colorConfig: input.colorConfig,
       })
       .returning();
 

@@ -1,5 +1,5 @@
 import { and, eq, Part } from "@paramlab/db";
-import { PRINT_LAYER_HEIGHT_MM, updatePartSchema } from "@paramlab/validators";
+import { maxPrintLayer, updatePartSchema } from "@paramlab/validators";
 
 import { protectedProcedure } from "../../orpc";
 
@@ -28,12 +28,11 @@ export const update = protectedProcedure
     if (!part) throw errors.NOT_FOUND();
 
     if (part.sizeZ != null && input.colorConfig) {
-      const maxLayer = Math.max(
-        1,
-        Math.ceil(part.sizeZ / PRINT_LAYER_HEIGHT_MM),
-      );
+      const layerLimit = maxPrintLayer(part.sizeZ, input.colorConfig);
       if (
-        input.colorConfig.layerChanges.some((change) => change.layer > maxLayer)
+        input.colorConfig.layerChanges.some(
+          (change) => change.layer > layerLimit,
+        )
       ) {
         throw errors.INVALID_COLOR_CONFIG();
       }

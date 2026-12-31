@@ -19,13 +19,14 @@ import {
   getMaterial,
   INSTANT_MATERIALS,
   type InstantMaterialId,
+  maxPrintLayer,
   normalizeRecipientPhone,
   ORDER_COMMENT_MAX_LENGTH,
   ORDER_QUANTITY,
-  PRINT_LAYER_HEIGHT_MM,
   type PrintColorConfig,
   packageDimensions,
   partMassFor,
+  printColorConfigSchema,
   recipientPhoneSchema,
   toInstantMaterialId,
 } from "@paramlab/validators";
@@ -57,6 +58,12 @@ import {
   useState,
 } from "react";
 
+import {
+  ensureProjectPauseColorChange,
+  hasMissingProjectPause,
+  isUntouchedDefaultColorConfig,
+  printColorConfigForProject,
+} from "~/lib/3mf-project";
 import { formatNumber, formatRub } from "~/lib/format";
 import { client, orpc } from "~/orpc/react";
 import { PartModelViewer } from "./part-model-viewer";
@@ -160,6 +167,28 @@ export function CheckoutExperience({
   const [pointQuery, setPointQuery] = useState("");
   const pendingCheckoutIds = useRef(new Map<string, string>());
   const [point, setPoint] = useState<Point | null>(null);
+  const projectColorsApplied = useRef(false);
+
+  // Для print-ready 3MF пауза — часть файла. Как только метаданные
+  // прочитаны, клиент получает готовую связку «основа → рельеф» и не
+  // должен знать ни номер слоя, ни высоту перехода.
+  useEffect(() => {
+    const project = model.project;
+    if (projectColorsApplied.current || !project) return;
+    projectColorsApplied.current = true;
+    const generated = printColorConfigForProject(project);
+    const hasSavedConfig = Boolean(
+      part.lastOrder?.colorConfig ?? part.colorConfig,
+    );
+    setColorConfig((current) =>
+      ensureProjectPauseColorChange(
+        hasSavedConfig || !generated || !isUntouchedDefaultColorConfig(current)
+          ? current
+          : generated,
+        project,
+      ),
+    );
+  }, [model.project, part.colorConfig, part.lastOrder?.colorConfig]);
 
   const debouncedQuery = useDebounced(pointQuery);
   const recipientPhone = normalizeRecipientPhone(phoneInput);
@@ -172,16 +201,12 @@ export function CheckoutExperience({
       ? ([part.sizeX, part.sizeY, part.sizeZ] as const)
       : null;
   const modelHeightMm = model.mesh?.size[2] ?? size?.[2] ?? null;
-  const maxPrintLayer =
-    modelHeightMm != null
-      ? Math.max(1, Math.ceil(modelHeightMm / PRINT_LAYER_HEIGHT_MM))
-      : 1000;
-  const uniqueColorLayers = new Set(
-    colorConfig.layerChanges.map((change) => change.layer),
-  );
+  const layerLimit =
+    modelHeightMm != null ? maxPrintLayer(modelHeightMm, colorConfig) : 1000;
   const colorConfigValid =
-    uniqueColorLayers.size === colorConfig.layerChanges.length &&
-    colorConfig.layerChanges.every((change) => change.layer <= maxPrintLayer);
+    printColorConfigSchema.safeParse(colorConfig).success &&
+    !hasMissingProjectPause(colorConfig, model.project) &&
+    colorConfig.layerChanges.every((change) => change.layer <= layerLimit);
   const price = calcPartPrice({
     massGrams,
     materialId,
@@ -222,12 +247,13 @@ export function CheckoutExperience({
           deliveryPointId: point.id,
         }
       : null;
-  const quoteInput = checkoutInput
-    ? {
-        ...checkoutInput,
-        colorConfig: colorConfigValid ? colorConfig : null,
-      }
-    : null;
+  const quoteInput =
+    checkoutInput && colorConfigValid
+      ? {
+          ...checkoutInput,
+          colorConfig,
+        }
+      : null;
   const orderInput =
     checkoutInput && colorConfigValid
       ? { ...checkoutInput, colorConfig, comment: comment.trim() || null }
@@ -473,6 +499,7 @@ export function CheckoutExperience({
                 value={colorConfig}
                 onChange={setColorConfig}
                 heightMm={modelHeightMm}
+                project={model.project}
               />
 
               <div className="flex flex-col gap-3">
@@ -868,8 +895,9 @@ export function CheckoutExperience({
               )}
               {quoteInput == null && (
                 <div className="rounded-xl border border-dashed px-3 py-3 text-sm text-muted-foreground">
-                  Заполните получателя и выберите ПВЗ — здесь появится точная
-                  сумма с доставкой.
+                  {colorConfigValid
+                    ? "Заполните получателя и выберите ПВЗ — здесь появится точная сумма с доставкой."
+                    : "Проверьте переходы цвета, чтобы рассчитать стоимость."}
                 </div>
               )}
             </div>
