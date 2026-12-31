@@ -468,6 +468,17 @@ describe("order", () => {
       materialId: "petg",
       colorConfig,
     });
+
+    const checkoutPart = await call(
+      partRouter.byId,
+      { id: part.id },
+      { context: api.context(session) },
+    );
+    expect(checkoutPart.checkoutDefaults).toMatchObject({
+      recipientName: "Иван Иванов",
+      recipientPhone: "+79991234567",
+      deliveryPoint: { id: "test-point" },
+    });
   });
 
   it("keeps the customer comment on the order", async () => {
@@ -1247,6 +1258,79 @@ describe("event order", () => {
   });
 });
 
+describe("order list search", () => {
+  it("filters statuses and searches by number and part name", async () => {
+    const session = await createSession(api.db);
+    const part = await createPart(session);
+    const orders = [];
+    for (const quantity of [1, 2, 3]) {
+      orders.push(
+        await call(
+          orderRouter.create,
+          checkout({ partId: part.id, materialId: "petg", quantity }),
+          { context: api.context(session) },
+        ),
+      );
+    }
+    const [printing, ready, cancelled] = orders;
+    if (!printing || !ready || !cancelled) {
+      throw new Error("orders were not created");
+    }
+    await api.db
+      .update(Order)
+      .set({ status: "printing" })
+      .where(eq(Order.id, printing.id));
+    await api.db
+      .update(Order)
+      .set({ status: "ready_for_pickup" })
+      .where(eq(Order.id, ready.id));
+    await api.db
+      .update(Order)
+      .set({ status: "cancelled" })
+      .where(eq(Order.id, cancelled.id));
+
+    const production = await call(
+      orderRouter.list,
+      { limit: 50, offset: 0, filter: "production", query: "" },
+      { context: api.context(session) },
+    );
+    expect(production.map((order) => order.id)).toEqual([printing.id]);
+
+    const action = await call(
+      orderRouter.list,
+      { limit: 50, offset: 0, filter: "action", query: "" },
+      { context: api.context(session) },
+    );
+    expect(action.map((order) => order.id)).toEqual([ready.id]);
+
+    const byPartName = await call(
+      orderRouter.list,
+      { limit: 50, offset: 0, filter: "all", query: "втул" },
+      { context: api.context(session) },
+    );
+    expect(byPartName).toHaveLength(3);
+
+    const byNumber = await call(
+      orderRouter.list,
+      {
+        limit: 50,
+        offset: 0,
+        filter: "all",
+        query: String(cancelled.number),
+      },
+      { context: api.context(session) },
+    );
+    expect(byNumber.map((order) => order.id)).toEqual([cancelled.id]);
+
+    const missing = await call(
+      orderRouter.list,
+      { limit: 50, offset: 0, filter: "all", query: "несуществующая деталь" },
+      { context: api.context(session) },
+    );
+    expect(missing).toEqual([]);
+  });
+});
+
 describe("order summary", () => {
   it("counts every order of the caller, not just the first page", async () => {
     const session = await createSession(api.db);
@@ -1264,25 +1348,43 @@ describe("order summary", () => {
         ),
       );
     }
-    const [first] = orders;
-    if (!first) throw new Error("order was not created");
+    const [first, second] = orders;
+    if (!first || !second) throw new Error("orders were not created");
     await call(
       adminOrdersRouter.setStatus,
       { id: first.id, status: "printing" },
       { context: api.context(admin) },
     );
+    await api.db
+      .update(Order)
+      .set({ status: "ready_for_pickup" })
+      .where(eq(Order.id, second.id));
 
     expect(
       await call(orderRouter.summary, undefined, {
         context: api.context(session),
       }),
-    ).toEqual({ total: 3, active: 1 });
+    ).toEqual({
+      total: 3,
+      active: 1,
+      pendingPayment: 1,
+      readyForPickup: 1,
+      cancelled: 0,
+      spentRub: first.payableRub + second.payableRub,
+    });
 
     // Чужие заказы в счётчики не попадают.
     expect(
       await call(orderRouter.summary, undefined, {
         context: api.context(other),
       }),
-    ).toEqual({ total: 0, active: 0 });
+    ).toEqual({
+      total: 0,
+      active: 0,
+      pendingPayment: 0,
+      readyForPickup: 0,
+      cancelled: 0,
+      spentRub: 0,
+    });
   });
 });

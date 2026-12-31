@@ -160,11 +160,17 @@ export function CheckoutExperience({
   );
   const [comment, setComment] = useState("");
   const model = usePartModel(part);
-  const [recipientName, setRecipientName] = useState("");
-  const [phoneInput, setPhoneInput] = useState("");
+  const [recipientName, setRecipientName] = useState(
+    part.checkoutDefaults?.recipientName ?? "",
+  );
+  const [phoneInput, setPhoneInput] = useState(
+    part.checkoutDefaults?.recipientPhone ?? "",
+  );
   const [pointQuery, setPointQuery] = useState("");
   const pendingCheckoutIds = useRef(new Map<string, string>());
-  const [point, setPoint] = useState<Point | null>(null);
+  const [point, setPoint] = useState<Point | null>(
+    part.checkoutDefaults?.deliveryPoint ?? null,
+  );
   const projectColorsApplied = useRef(false);
 
   // Для print-ready 3MF пауза — часть файла. Как только метаданные
@@ -335,6 +341,7 @@ export function CheckoutExperience({
         <Button
           variant="ghost"
           size="sm"
+          nativeButton={false}
           render={<Link href={paths.parts.root} />}
           className="-ml-2 text-muted-foreground"
         >
@@ -645,6 +652,12 @@ export function CheckoutExperience({
                 )}
               </div>
             </div>
+            {part.checkoutDefaults && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                Контакты и пункт выдачи подставлены из вашего последнего заказа
+                — их можно изменить перед оплатой.
+              </p>
+            )}
           </section>
 
           <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">

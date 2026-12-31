@@ -196,13 +196,13 @@ export function PartUpload() {
             if (file) void handleFile(file);
           }}
           className={cn(
-            "flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center transition-colors has-focus-visible:border-ring",
+            "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed bg-card px-4 py-10 text-center shadow-xs transition-colors has-focus-visible:border-ring",
             dragging
               ? "border-primary bg-primary/5"
               : "hover:border-foreground/40 hover:bg-muted/50",
           )}
         >
-          <Upload className="size-6 text-muted-foreground" />
+          <Upload className="size-7 text-brand-soft" />
           <span className="text-sm font-medium">
             Перетащите 3D-модель или нажмите, чтобы выбрать файл
           </span>
@@ -235,7 +235,7 @@ export function PartUpload() {
 
   return (
     <form
-      className="grid gap-4 rounded-xl border p-4 sm:grid-cols-[14rem_1fr]"
+      className="grid gap-4 rounded-2xl border bg-card p-4 shadow-xs sm:grid-cols-[14rem_1fr]"
       onSubmit={(event) => {
         event.preventDefault();
         if (name.trim() && massValid) save.mutate(draft);

@@ -52,6 +52,26 @@ describe("user.updateAccount", () => {
     expect(updated).toMatchObject({ name: "After", language: "ru" });
     expect(untouched?.name).toBe("Untouched");
   });
+
+  it("keeps the saved language when only the name is updated", async () => {
+    const caller = await createSession(api.db, { name: "Before" });
+    await call(
+      userRouter.updateAccount,
+      { name: "Before", language: "ru" },
+      { context: api.context(caller) },
+    );
+
+    await call(
+      userRouter.updateAccount,
+      { name: "Renamed" },
+      { context: api.context(caller) },
+    );
+
+    const updated = await call(userRouter.me, undefined, {
+      context: api.context(caller),
+    });
+    expect(updated).toMatchObject({ name: "Renamed", language: "ru" });
+  });
 });
 
 describe("user.updateProfile", () => {

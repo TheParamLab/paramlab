@@ -202,6 +202,7 @@ export function PartCard({ part }: { part: Part }) {
           <Button
             variant="secondary"
             className="h-auto min-h-9 justify-start py-2 text-left whitespace-normal"
+            nativeButton={false}
             render={
               <Link
                 href={paths.checkout.byId(part.id, {
@@ -274,7 +275,9 @@ export function PartCard({ part }: { part: Part }) {
                   : "Скидка на следующие детали от 2 шт."}
               </p>
             </div>
-            <Button render={<Link href={checkoutHref} />}>Заказать</Button>
+            <Button nativeButton={false} render={<Link href={checkoutHref} />}>
+              Заказать
+            </Button>
           </div>
         </div>
       </div>
