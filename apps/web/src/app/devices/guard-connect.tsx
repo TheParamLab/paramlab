@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useTrips9 } from "./guard-sync";
 
 type Gatt = {
   connect: () => Promise<Gatt>;
@@ -19,7 +20,18 @@ type Radio = {
 const uuid = "df65a000-4c5c-4372-9ba3-f52442a00410";
 const control =
   "cursor-pointer rounded-xl bg-lab-cyan px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50";
+const READ_TIMEOUT_MS = 3500;
+function withReadTimeout<T>(operation: Promise<T>, ms = READ_TIMEOUT_MS) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    operation,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(Error("BLE read timed out")), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
 export function GuardConnect() {
+  const { pull, panel } = useTrips9();
   const generation = useRef(0),
     connection = useRef<Gatt | null>(null);
   const [message, setMessage] = useState(""),
@@ -66,16 +78,14 @@ export function GuardConnect() {
       const reader = await service.getCharacteristic(
         uuid.replace("a000", "a001"),
       );
+      let recent = 0;
       let previous = -1,
         changed = 0;
       while (generation.current === gen && gatt.connected) {
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const data = await Promise.race([
+        const data = await withReadTimeout(
           reader.readValue(),
-          new Promise<never>((_, reject) => {
-            timer = setTimeout(reject, previous < 0 ? 30000 : 3500);
-          }),
-        ]).finally(() => clearTimeout(timer));
+          previous < 0 ? 30000 : READ_TIMEOUT_MS,
+        );
         if (generation.current !== gen) return;
         if (data.byteLength !== 18 || data.getUint8(0) !== 6) throw Error();
         const m = data.getUint8(1),
@@ -101,6 +111,21 @@ export function GuardConnect() {
           m & 8 ? `${(data.getUint16(6, true) / 1000).toFixed(2)} В` : "—",
           m & 4 ? `${data.getUint8(12)} км/ч` : "—",
         ]);
+        if (pull.current && Date.now() - recent > 30000) {
+          recent = Date.now();
+          await withReadTimeout(
+            pull.current(async () => {
+              const attr = await service.getCharacteristic(
+                uuid.replace("a000", "a002"),
+              );
+              if (generation.current !== gen) throw Error();
+              const result = await attr.readValue();
+              if (generation.current !== gen) throw Error();
+              return result;
+            }),
+          );
+          changed = Date.now();
+        }
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
     } catch {
@@ -111,7 +136,7 @@ export function GuardConnect() {
   }
   return (
     <div className="mt-4 rounded-xl border border-lab-border p-4">
-      <h4 className="font-semibold">Guard Connect · 0.6</h4>
+      <h4 className="font-semibold">Guard Connect · 1.0</h4>
       <p className="my-3 text-sm text-lab-muted">
         На стоянке после загрузки удерживайте SW1 и отпустите через 2–4 с для
         Wi-Fi или через 5 с для Bluetooth. В сети Guard-Connect откройте
@@ -145,6 +170,7 @@ export function GuardConnect() {
           );
         })}
       </div>
+      {panel}
     </div>
   );
 }
