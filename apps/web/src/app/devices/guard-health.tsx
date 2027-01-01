@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { CloudReview, GuardConnect } from "./guard-connect";
 
 type Health = {
   version: number;
@@ -269,7 +270,11 @@ function Details({ h }: { h: Health }) {
   );
 }
 export function GuardHealth() {
-  const [state, set] = useState<{ h: Health; demo: boolean } | null>(null);
+  const [state, set] = useState<{
+    h: Health;
+    demo: boolean;
+    id: number;
+  } | null>(null);
   const [error, fail] = useState(false),
     [busy, wait] = useState(false);
   async function load(file?: File) {
@@ -281,7 +286,7 @@ export function GuardHealth() {
       const text = file
         ? await file.text()
         : await (await fetch("/guard-health-05.json")).text();
-      set({ h: check(JSON.parse(text)), demo: !file });
+      set({ h: check(JSON.parse(text)), demo: !file, id: Date.now() });
     } catch {
       fail(true);
     } finally {
@@ -290,12 +295,13 @@ export function GuardHealth() {
   }
   return (
     <section className="mt-5 border-t border-lab-border pt-5">
-      <h3 className="font-semibold">
-        Guard 0.5 · Состояние систем и запись события
+      <GuardConnect />
+      <h3 className="mt-5 font-semibold">
+        Guard 0.5 / 0.6 · Состояние систем и запись события
       </h3>
       <p className="mt-1 text-sm text-lab-muted">
-        Масло, пуски и охлаждение. Откройте JSON из Guard-Setup. Файл остаётся в
-        браузере.
+        Масло, пуски и охлаждение. Откройте JSON из Guard-Setup. Локальный
+        разбор без отправки. Облачный анализ включается отдельно.
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         <button
@@ -335,6 +341,7 @@ export function GuardHealth() {
               : "Отчёт из файла"}
           </p>
           <Details h={state.h} />
+          {!state.demo && <CloudReview key={state.id} report={state.h} />}
         </>
       )}
     </section>
