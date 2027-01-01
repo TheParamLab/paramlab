@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { GuardHealth } from "./guard-health";
 import { channels } from "./guard-hub";
 import { GuardPredict } from "./guard-predict";
 
@@ -212,6 +213,7 @@ export function GuardLog() {
           </label>
         </div>
       </div>
+      <GuardHealth />
       {issue && (
         <p role="alert" className="mt-3 text-amber-400">
           Не удалось прочитать файл. Выберите экспорт G2, G3 или G4 до 16 МБ.
