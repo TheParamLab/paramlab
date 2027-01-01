@@ -20,7 +20,7 @@ export function PartFileModelViewer({
   className?: string;
   label: string;
   printHeightPickActive?: boolean;
-  onPrintHeightPick?: (heightMm: number) => void;
+  onPrintHeightPick?: (heightMm: number, faceIndex?: number) => void;
 }) {
   if (model.mesh) {
     return (

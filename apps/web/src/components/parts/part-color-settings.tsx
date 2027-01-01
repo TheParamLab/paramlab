@@ -43,7 +43,7 @@ export function PartColorSettings({ part }: { part: Part }) {
     value: colorConfig,
     onChange: setColorConfig,
     heightMm: model.mesh?.size[2] ?? part.sizeZ ?? null,
-    boundaryLocked: Boolean(model.project?.pause),
+    pauseLayer: model.project?.pause?.layer ?? null,
   });
   const projectColorsApplied = useRef(false);
 

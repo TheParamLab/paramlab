@@ -1,5 +1,6 @@
 import {
   type FilamentColorId,
+  MAX_LAYER_COLOR_CHANGES,
   type PrintColorConfig,
   sortedLayerChanges,
 } from "@paramlab/validators";
@@ -24,21 +25,24 @@ export type PrintColorInstructionApplication =
       parsed: ParsedPrintColorInstruction;
     };
 
-const SCARLET_TOKENS = new Set([
-  "ал",
-  "ала",
-  "ало",
-  "алы",
-  "алый",
-  "алая",
-  "алое",
-  "алые",
-  "алого",
-  "алому",
-  "алым",
-  "алом",
-  "алых",
-]);
+const COLOR_FORMS: [RegExp, FilamentColorId][] = [
+  [/^(?:бел|молочн)(?:ый|ая|ое|ые|ого|ому|ым|ом|ую|ой|ых|ыми)$/, "white"],
+  [/^ч[её]рн(?:ый|ая|ое|ые|ого|ому|ым|ом|ую|ой|ых|ыми)$/, "black"],
+  [/^сер(?:ый|ая|ое|ые|ого|ому|ым|ом|ую|ой|ых|ыми)$/, "gray"],
+  [
+    /^(?:(?:красн|ал)(?:ый|ая|ое|ые|ого|ому|ым|ом|ую|ой|ых|ыми)|ал[аоы]?)$/,
+    "red",
+  ],
+  [/^оранжев(?:ый|ая|ое|ые|ого|ому|ым|ом|ую|ой|ых|ыми)$/, "orange"],
+  [/^ж[её]лт(?:ый|ая|ое|ые|ого|ому|ым|ом|ую|ой|ых|ыми)$/, "yellow"],
+  [/^зел[её]н(?:ый|ая|ое|ые|ого|ому|ым|ом|ую|ой|ых|ыми)$/, "green"],
+  [
+    /^(?:син(?:ий|яя|ее|ие|его|ему|им|ем|юю|ей|их|ими)|голуб(?:ой|ая|ое|ые|ого|ому|ым|ом|ую|ых|ыми))$/,
+    "blue",
+  ],
+  [/^фиолетов(?:ый|ая|ое|ые|ого|ому|ым|ом|ую|ой|ых|ыми)$/, "purple"],
+  [/^натуральн(?:ый|ая|ое|ые|ого|ому|ым|ом|ую|ой|ых|ыми)$/, "natural"],
+];
 
 interface Token {
   text: string;
@@ -55,19 +59,7 @@ function tokens(input: string): Token[] {
 }
 
 function colorForToken(token: string): FilamentColorId | null {
-  if (token.startsWith("бел") || token.startsWith("молочн")) return "white";
-  if (/^ч[её]рн/.test(token)) return "black";
-  if (token.startsWith("сер")) return "gray";
-  if (token.startsWith("красн") || SCARLET_TOKENS.has(token)) {
-    return "red";
-  }
-  if (token.startsWith("оранжев")) return "orange";
-  if (/^ж[её]лт/.test(token)) return "yellow";
-  if (/^зел[её]н/.test(token)) return "green";
-  if (token.startsWith("син") || token.startsWith("голуб")) return "blue";
-  if (token.startsWith("фиолетов")) return "purple";
-  if (token.startsWith("натуральн")) return "natural";
-  return null;
+  return COLOR_FORMS.find(([pattern]) => pattern.test(token))?.[1] ?? null;
 }
 
 function roleForToken(token: string): "base" | "relief" | null {
@@ -102,6 +94,17 @@ export function parsePrintColorInstruction(
     color: colorForToken(token.text),
     role: roleForToken(token.text),
   }));
+  // Negated instructions are ambiguous for this small parser.
+  if (
+    items.some(
+      ({ text }) =>
+        text === "не" ||
+        text === "ни" ||
+        (text.startsWith("не") && colorForToken(text.slice(2)) !== null),
+    )
+  ) {
+    return { baseColor: null, reliefColor: null, colorCount: 0 };
+  }
   const colors = items.filter((item) => item.color != null);
   const roles = items.filter((item) => item.role != null);
   const pairs: {
@@ -111,11 +114,11 @@ export function parsePrintColorInstruction(
   }[] = [];
   for (const [colorIndex, color] of colors.entries()) {
     for (const [roleIndex, role] of roles.entries()) {
-      const distance =
-        color.index >= role.end
-          ? color.index - role.end
-          : role.index - color.end;
-      if (distance <= 48) pairs.push({ colorIndex, roleIndex, distance });
+      const start = Math.min(color.end, role.end);
+      const end = Math.max(color.index, role.index);
+      if (end - start <= 48 && !/[,.;!?\n]/.test(input.slice(start, end))) {
+        pairs.push({ colorIndex, roleIndex, distance: end - start });
+      }
     }
   }
   pairs.sort((a, b) => a.distance - b.distance);
@@ -143,7 +146,7 @@ export function parsePrintColorInstruction(
   const orderedColors = [
     ...new Set(colors.map((color) => color.color).filter(Boolean)),
   ] as FilamentColorId[];
-  if (!baseColor && !reliefColor && orderedColors.length >= 2) {
+  if (roles.length === 0 && orderedColors.length >= 2) {
     baseColor = orderedColors[0] ?? null;
     reliefColor = orderedColors[1] ?? null;
   }
@@ -159,6 +162,7 @@ export function applyPrintColorInstruction(
   config: PrintColorConfig,
   input: string,
   fallbackReliefLayer: number | null,
+  targetReliefLayer?: number | null,
 ): PrintColorInstructionApplication {
   const parsed = parsePrintColorInstruction(input);
   if (parsed.colorCount === 0) {
@@ -172,12 +176,14 @@ export function applyPrintColorInstruction(
   let layerChanges = config.layerChanges;
   if (parsed.reliefColor) {
     const changes = sortedLayerChanges(config);
-    const first = changes[0];
-    layer = first?.layer ?? fallbackReliefLayer;
+    layer = targetReliefLayer ?? changes[0]?.layer ?? fallbackReliefLayer;
     if (layer == null) {
       return { ok: false, reason: "no-relief-boundary", parsed };
     }
-    const rest = changes.slice(1).filter((change) => change.layer !== layer);
+    const rest = changes.filter((change) => change.layer !== layer);
+    if (rest.length >= MAX_LAYER_COLOR_CHANGES) {
+      return { ok: false, reason: "no-relief-boundary", parsed };
+    }
     layerChanges = sortedLayerChanges({
       ...config,
       layerChanges: [{ layer, color: parsed.reliefColor }, ...rest],

@@ -10,7 +10,9 @@ import type { ModelMesh } from "~/lib/model-mesh";
 
 export interface ModelViewerHandle {
   setPrintColors(config: PrintColorShaderConfig | null): void;
-  setPrintHeightPicker(handler: ((heightMm: number) => void) | null): void;
+  setPrintHeightPicker(
+    handler: ((heightMm: number, faceIndex?: number) => void) | null,
+  ): void;
   reset(): void;
 }
 
@@ -236,22 +238,36 @@ if (printColorEnabled > 0.5) {
   controls.addEventListener("change", requestDraw);
   requestDraw();
 
-  let printHeightPicker: ((heightMm: number) => void) | null = null;
+  let printHeightPicker:
+    | ((heightMm: number, faceIndex?: number) => void)
+    | null = null;
   const raycaster = new T.Raycaster();
   const pointer = new T.Vector2();
+  const activePointers = new Set<number>();
   let pointerDown: { x: number; y: number } | null = null;
 
   function handlePointerDown(event: PointerEvent) {
-    pointerDown = { x: event.clientX, y: event.clientY };
+    activePointers.add(event.pointerId);
+    pointerDown =
+      printHeightPicker && activePointers.size === 1 && event.button === 0
+        ? { x: event.clientX, y: event.clientY }
+        : null;
+  }
+
+  function handlePointerMove(event: PointerEvent) {
+    if (!pointerDown || !activePointers.has(event.pointerId)) return;
+    const dx = event.clientX - pointerDown.x;
+    const dy = event.clientY - pointerDown.y;
+    if (dx * dx + dy * dy > 36) pointerDown = null;
   }
 
   function handlePointerUp(event: PointerEvent) {
-    const down = pointerDown;
+    if (!activePointers.has(event.pointerId)) return;
+    handlePointerMove(event);
+    activePointers.delete(event.pointerId);
+    const canPick = pointerDown !== null;
     pointerDown = null;
-    if (!printHeightPicker || !down) return;
-    const dragX = event.clientX - down.x;
-    const dragY = event.clientY - down.y;
-    if (dragX * dragX + dragY * dragY > 36) return;
+    if (!printHeightPicker || !canPick) return;
 
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -263,16 +279,21 @@ if (printColorEnabled > 0.5) {
     const hit = raycaster.intersectObject(model, false)[0];
     if (!hit) return;
     const heightMm = hit.point.y + mesh.size[2] / 2;
-    printHeightPicker(Math.min(mesh.size[2], Math.max(0, heightMm)));
+    printHeightPicker(
+      Math.min(mesh.size[2], Math.max(0, heightMm)),
+      hit.faceIndex ?? undefined,
+    );
   }
 
-  function handlePointerCancel() {
-    pointerDown = null;
+  function handlePointerCancel(event: PointerEvent) {
+    if (activePointers.delete(event.pointerId)) pointerDown = null;
   }
 
   canvas.addEventListener("pointerdown", handlePointerDown);
   canvas.addEventListener("pointerup", handlePointerUp);
+  canvas.addEventListener("pointermove", handlePointerMove);
   canvas.addEventListener("pointercancel", handlePointerCancel);
+  canvas.addEventListener("lostpointercapture", handlePointerCancel);
 
   function dispose() {
     if (disposed) return;
@@ -282,7 +303,9 @@ if (printColorEnabled > 0.5) {
     controls.removeEventListener("change", requestDraw);
     canvas.removeEventListener("pointerdown", handlePointerDown);
     canvas.removeEventListener("pointerup", handlePointerUp);
+    canvas.removeEventListener("pointermove", handlePointerMove);
     canvas.removeEventListener("pointercancel", handlePointerCancel);
+    canvas.removeEventListener("lostpointercapture", handlePointerCancel);
     controls.dispose();
     wire?.dispose();
     geometry.dispose();
@@ -299,6 +322,7 @@ if (printColorEnabled > 0.5) {
       requestDraw();
     },
     setPrintHeightPicker(handler) {
+      if (!handler) pointerDown = null;
       printHeightPicker = handler;
     },
     reset() {

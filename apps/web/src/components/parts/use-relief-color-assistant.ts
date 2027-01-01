@@ -1,7 +1,7 @@
 "use client";
 
-import type { PrintColorConfig } from "@paramlab/validators";
-import { useState } from "react";
+import { maxPrintLayer, type PrintColorConfig } from "@paramlab/validators";
+import { useMemo, useState } from "react";
 import type { ModelMesh } from "~/lib/model-mesh";
 import {
   applyPrintColorInstruction,
@@ -19,36 +19,66 @@ export function useReliefColorAssistant({
   value,
   onChange,
   heightMm,
-  boundaryLocked = false,
+  pauseLayer = null,
 }: {
   mesh: ModelMesh | null;
   value: PrintColorConfig;
   onChange: (value: PrintColorConfig) => void;
   heightMm: number | null;
-  boundaryLocked?: boolean;
+  pauseLayer?: number | null;
 }) {
   const [pickActive, setPickActive] = useState(false);
+  const [reliefLayer, setReliefLayer] = useState<number>();
   const modelHeightMm = heightMm ?? mesh?.size[2] ?? null;
-  const inferredHeightMm = mesh ? inferReliefBaseHeight(mesh) : null;
+  const boundaryLocked = pauseLayer != null;
+  const hasSecondLayer =
+    modelHeightMm != null && maxPrintLayer(modelHeightMm, value) >= 2;
+  const pickAvailable = mesh != null && hasSecondLayer && !boundaryLocked;
+  const [previous, setPrevious] = useState({ mesh, pickAvailable, pauseLayer });
+  if (
+    previous.mesh !== mesh ||
+    previous.pickAvailable !== pickAvailable ||
+    previous.pauseLayer !== pauseLayer
+  ) {
+    setPrevious({ mesh, pickAvailable, pauseLayer });
+    setPickActive(false);
+    if (previous.mesh !== mesh || previous.pauseLayer !== pauseLayer) {
+      setReliefLayer(undefined);
+    }
+  }
+
+  const inferredHeightMm = useMemo(
+    () => (pickAvailable ? inferReliefBaseHeight(mesh) : null),
+    [mesh, pickAvailable],
+  );
   const inferredLayer =
     inferredHeightMm != null && modelHeightMm != null
       ? printLayerForHeight(value, inferredHeightMm, modelHeightMm)
       : null;
-  const geometryAvailable = Boolean(
-    mesh && modelHeightMm != null && !boundaryLocked,
-  );
+  const targetReliefLayer = value.layerChanges.some(
+    (change) => change.layer === reliefLayer,
+  )
+    ? reliefLayer
+    : undefined;
 
   function applyHeight(heightMm: number, inferred: boolean) {
-    if (!mesh || modelHeightMm == null || boundaryLocked) return null;
-    const applied = upsertReliefLayerChange(value, heightMm, modelHeightMm);
+    if (!pickAvailable || modelHeightMm == null) return null;
+    const applied = upsertReliefLayerChange(
+      value,
+      heightMm,
+      modelHeightMm,
+      targetReliefLayer,
+    );
+    if (!applied) return null;
+    setReliefLayer(applied.layer);
     onChange(applied.config);
     setPickActive(false);
     return { ...applied, heightMm, inferred };
   }
 
-  function handleModelPick(pickedHeightMm: number) {
-    if (!mesh) return null;
-    const snapped = reliefBaseHeightForPick(mesh, pickedHeightMm);
+  function handleModelPick(pickedHeightMm: number, faceIndex?: number) {
+    if (!mesh || !pickAvailable || !pickActive) return null;
+    const snapped = reliefBaseHeightForPick(mesh, pickedHeightMm, faceIndex);
     return applyHeight(snapped.heightMm, snapped.inferred);
   }
 
@@ -62,20 +92,24 @@ export function useReliefColorAssistant({
     const result = applyPrintColorInstruction(
       value,
       input,
-      boundaryLocked ? null : inferredLayer,
+      inferredLayer,
+      pauseLayer ?? targetReliefLayer,
     );
-    if (result.ok) onChange(result.config);
+    if (result.ok) {
+      if (result.layer != null && !boundaryLocked) setReliefLayer(result.layer);
+      onChange(result.config);
+    }
     return result;
   }
 
   return {
-    pickActive,
-    pickAvailable: geometryAvailable,
-    inferredHeightMm: boundaryLocked ? null : inferredHeightMm,
-    inferredLayer: boundaryLocked ? null : inferredLayer,
+    pickActive: pickAvailable && pickActive,
+    pickAvailable,
+    inferredHeightMm,
+    inferredLayer,
     instructionAvailable: true,
     togglePicking() {
-      if (geometryAvailable) setPickActive((active) => !active);
+      if (pickAvailable) setPickActive((active) => !active);
     },
     cancelPicking() {
       setPickActive(false);
