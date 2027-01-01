@@ -88,6 +88,8 @@ export function useTrips9() {
   const pull = useRef<Pull | null>(null),
     refresh = useRef<() => void>(() => {}),
     load = useRef<(data: DataView) => void>(() => {});
+  const posting = useRef(new Map<string, Promise<unknown>>()),
+    removing = useRef(new Set<string>());
   const prefix = `paramlab.guard9.${encodeURIComponent(account ?? "")}:`;
   useEffect(() => {
     setOwner(account ?? "");
@@ -110,8 +112,7 @@ export function useTrips9() {
     let closed = false,
       busy = false,
       retry = 0,
-      next = 0,
-      fetched = false;
+      next = 0;
     const controller = new AbortController();
     const allowed = () =>
       !closed && enabled && localStorage.getItem(`${prefix}auto`) === "yes";
@@ -141,10 +142,14 @@ export function useTrips9() {
             headers: { ...headers, ...opts.headers },
             cache: "no-store",
             redirect: "error",
-            signal: AbortSignal.any([
-              controller.signal,
-              AbortSignal.timeout(15000),
-            ]),
+            // Keep an already sent POST observable to remove() across effect restarts.
+            signal:
+              opts.method === "POST"
+                ? AbortSignal.timeout(15000)
+                : AbortSignal.any([
+                    controller.signal,
+                    AbortSignal.timeout(15000),
+                  ]),
           });
           if (!r.ok)
             throw Error(
@@ -159,23 +164,31 @@ export function useTrips9() {
           return r.json();
         };
         for (const { row, done } of local(prefix)) {
-          if (done || !allowed() || !localStorage.getItem(key(row.id)))
+          const rowKey = key(row.id);
+          if (
+            done ||
+            !allowed() ||
+            removing.current.has(rowKey) ||
+            posting.current.has(rowKey) ||
+            !localStorage.getItem(rowKey)
+          )
             continue;
-          const ack = await request(api, {
+          const post = request(api, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ consent: true, summary: row.raw }),
-          });
+          }).finally(() => posting.current.delete(rowKey));
+          posting.current.set(rowKey, post);
+          const ack = await post;
           if (ack.id !== row.id) throw Error("Нет подтверждения записи");
           if (!allowed()) return;
           if (localStorage.getItem(key(row.id))) put(row, true);
           setItems(local(prefix));
         }
-        if (!fetched && allowed()) {
+        if (allowed()) {
           const rows = await request(api);
           if (!allowed()) return;
           for (const raw of rows) put(decode9(raw), true);
-          fetched = true;
         }
         if (allowed()) {
           setItems(local(prefix));
@@ -251,27 +264,31 @@ export function useTrips9() {
     }
   }
   async function remove(item: Item) {
+    const rowKey = `${prefix}row:${item.row.id}`;
     if (
       !account ||
+      removing.current.has(rowKey) ||
       !confirm(
         "Удалить сводку из этого браузера и аккаунта? На Core она останется.",
       )
     )
       return;
+    removing.current.add(rowKey);
     try {
-      {
-        const r = await fetch(`${api}?id=${item.row.id}`, {
-          method: "DELETE",
-          headers: { "X-Guard-Account": account },
-        });
-        if (!r.ok) throw Error();
-      }
+      await posting.current.get(rowKey)?.catch(() => {});
+      const r = await fetch(`${api}?id=${item.row.id}`, {
+        method: "DELETE",
+        headers: { "X-Guard-Account": account },
+      });
+      if (!r.ok) throw Error();
       localStorage.setItem(`${prefix}skip:${item.row.id}`, "1");
-      localStorage.removeItem(`${prefix}row:${item.row.id}`);
+      localStorage.removeItem(rowKey);
       setItems(local(prefix));
       setReport(null);
     } catch {
       status("Удаление не подтверждено. Повторите при доступе к сети.");
+    } finally {
+      removing.current.delete(rowKey);
     }
   }
   async function explain(row: Summary9) {

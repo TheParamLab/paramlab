@@ -1,9 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 export function MobilePair({ account }: { account: string }) {
   const [code, setCode] = useState(""),
-    [status, setStatus] = useState("");
+    [status, setStatus] = useState(""),
+    [pending, setPending] = useState(false);
+  const inFlight = useRef(false);
   async function run(revoke: boolean) {
+    if (inFlight.current) return;
     if (location.protocol !== "https:") {
       setStatus("Для выдачи и отзыва ключа откройте сайт через HTTPS.");
       return;
@@ -16,6 +19,8 @@ export function MobilePair({ account }: { account: string }) {
       )
     )
       return;
+    inFlight.current = true;
+    setPending(true);
     setCode("");
     try {
       const r = await fetch("/api/guard/mobile", {
@@ -31,6 +36,9 @@ export function MobilePair({ account }: { account: string }) {
       );
     } catch {
       setStatus("Сервер не подтвердил операцию");
+    } finally {
+      inFlight.current = false;
+      setPending(false);
     }
   }
   return (
@@ -42,11 +50,12 @@ export function MobilePair({ account }: { account: string }) {
       <button
         type="button"
         className="mr-4 text-lab-cyan"
+        disabled={pending}
         onClick={() => void run(false)}
       >
         Создать ключ
       </button>
-      <button type="button" onClick={() => void run(true)}>
+      <button type="button" disabled={pending} onClick={() => void run(true)}>
         Отозвать
       </button>
       <p role="status">{status}</p>
