@@ -20,6 +20,7 @@ import { orpc } from "~/orpc/react";
 import { PartFileModelViewer } from "./part-file-model-viewer";
 import { PrintColorEditor } from "./print-color-editor";
 import { usePartModel } from "./use-part-model";
+import { useReliefColorAssistant } from "./use-relief-color-assistant";
 
 type Part = RouterOutputs["part"]["list"][number];
 
@@ -37,6 +38,13 @@ export function PartColorSettings({ part }: { part: Part }) {
       defaultPrintColorConfig(),
   );
   const model = usePartModel(part);
+  const reliefAssistant = useReliefColorAssistant({
+    mesh: model.mesh,
+    value: colorConfig,
+    onChange: setColorConfig,
+    heightMm: model.mesh?.size[2] ?? part.sizeZ ?? null,
+    pauseLayer: model.project?.pause?.layer ?? null,
+  });
   const projectColorsApplied = useRef(false);
 
   useEffect(() => {
@@ -89,12 +97,15 @@ export function PartColorSettings({ part }: { part: Part }) {
         colorConfig={colorConfig}
         label={`3D-модель детали «${part.name}»`}
         className="border"
+        printHeightPickActive={reliefAssistant.pickActive}
+        onPrintHeightPick={reliefAssistant.handleModelPick}
       />
       <PrintColorEditor
         value={colorConfig}
         onChange={setColorConfig}
         heightMm={part.sizeZ ?? null}
         project={model.project}
+        assistant={reliefAssistant}
       />
       <div className="flex flex-wrap items-center gap-2">
         <Button

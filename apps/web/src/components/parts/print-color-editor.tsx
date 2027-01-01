@@ -14,13 +14,14 @@ import {
   printLayerHeightMm,
   sortedLayerChanges,
 } from "@paramlab/validators";
-import { Plus, X } from "lucide-react";
-import type { CSSProperties } from "react";
+import { MessageSquareText, Pipette, Plus, Sparkles, X } from "lucide-react";
+import { type CSSProperties, useId, useState } from "react";
 
 import {
   ensureProjectPauseColorChange,
   type PrintProjectAnalysis,
 } from "~/lib/3mf-project";
+import type { ReliefColorAssistant } from "./use-relief-color-assistant";
 
 function FilamentColorSwatches({
   value,
@@ -62,12 +63,14 @@ export function PrintColorEditor({
   onChange,
   heightMm,
   project = null,
+  assistant = null,
 }: {
   value: PrintColorConfig;
   onChange: (value: PrintColorConfig) => void;
   heightMm: number | null;
   /** Метаданные print-ready 3MF: пауза и реальные высоты слоёв из slicer'а. */
   project?: PrintProjectAnalysis | null;
+  assistant?: ReliefColorAssistant | null;
 }) {
   const maxLayer = heightMm != null ? maxPrintLayer(heightMm, value) : 1000;
   const changes = sortedLayerChanges(value);
@@ -85,6 +88,12 @@ export function PrintColorEditor({
   const atChangeLimit = changes.length >= MAX_LAYER_COLOR_CHANGES;
   const layerHeight = printLayerHeightMm(value);
   const firstLayerHeight = printFirstLayerHeightMm(value);
+  const instructionId = useId();
+  const [instruction, setInstruction] = useState("");
+  const [instructionMessage, setInstructionMessage] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
 
   function update(next: Partial<PrintColorConfig>) {
     onChange({
@@ -118,6 +127,45 @@ export function PrintColorEditor({
 
   function applyProjectPause() {
     onChange(ensureProjectPauseColorChange(value, project));
+  }
+
+  function applyInstruction() {
+    if (!assistant || !instruction.trim()) return;
+    const result = assistant.applyInstruction(instruction);
+    if (result.ok) {
+      const parts: string[] = [];
+      if (result.baseColor) {
+        parts.push(`основа — ${getFilamentColor(result.baseColor).name}`);
+      }
+      if (result.reliefColor) {
+        parts.push(`рельеф — ${getFilamentColor(result.reliefColor).name}`);
+      }
+      if (result.layer != null) parts.push(`переход со слоя ${result.layer}`);
+      setInstructionMessage({
+        tone: "success",
+        text: `Настроено: ${parts.join(", ")}.`,
+      });
+      setInstruction("");
+      return;
+    }
+    setInstructionMessage({
+      tone: "error",
+      text:
+        result.reason === "no-relief-boundary"
+          ? assistant.pickAvailable
+            ? "Цвета понял, но границу рельефа не удалось определить. Нажмите «Указать на модели» и кликните по рельефу."
+            : "Цвета понял, но границу рельефа не удалось определить по модели. Укажите номер слоя вручную ниже."
+          : "Не нашёл понятную пару «основа/рельеф → цвет». Например: «основа красная, рельеф белый».",
+    });
+  }
+
+  function applyInferredBoundary() {
+    const applied = assistant?.applyInferredBoundary();
+    if (!applied) return;
+    setInstructionMessage({
+      tone: "success",
+      text: `Граница рельефа: слой ${applied.layer}, примерно с ${applied.startHeightMm.toFixed(2)} мм.`,
+    });
   }
 
   return (
@@ -227,6 +275,90 @@ export function PrintColorEditor({
             Добавить
           </Button>
         </div>
+
+        {assistant?.instructionAvailable && (
+          <div className="mt-3 rounded-lg border border-dashed bg-background/70 p-3">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <MessageSquareText className="size-4 text-brand-soft" />
+              Быстрый выбор цвета
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Напишите, например, «основа красная, рельеф белый» — для
+              ступенчатого рельефа слой границы подставим по геометрии модели.
+            </p>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <Input
+                id={instructionId}
+                value={instruction}
+                aria-label="Описание цветов печати"
+                placeholder="Основа красная, рельеф белый"
+                onChange={(event) => setInstruction(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  applyInstruction();
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!instruction.trim()}
+                onClick={applyInstruction}
+              >
+                Применить
+              </Button>
+            </div>
+            {(assistant.pickAvailable ||
+              assistant.inferredHeightMm != null) && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {assistant.pickAvailable && (
+                  <Button
+                    type="button"
+                    variant={assistant.pickActive ? "default" : "outline"}
+                    size="sm"
+                    aria-pressed={assistant.pickActive}
+                    onClick={assistant.togglePicking}
+                  >
+                    <Pipette data-icon="inline-start" />
+                    {assistant.pickActive
+                      ? "Отменить выбор"
+                      : "Указать рельеф на модели"}
+                  </Button>
+                )}
+                {assistant.inferredHeightMm != null && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={applyInferredBoundary}
+                  >
+                    <Sparkles data-icon="inline-start" />
+                    Автограница ≈{assistant.inferredHeightMm.toFixed(2)} мм
+                  </Button>
+                )}
+              </div>
+            )}
+            {assistant.pickActive && (
+              <p role="status" className="mt-2 text-xs text-muted-foreground">
+                Режим пипетки включён: кликните по выступающему рельефу на
+                3D-модели выше.
+              </p>
+            )}
+            {instructionMessage && (
+              <p
+                role={instructionMessage.tone === "error" ? "alert" : "status"}
+                className={cn(
+                  "mt-2 text-xs",
+                  instructionMessage.tone === "error"
+                    ? "text-destructive"
+                    : "text-muted-foreground",
+                )}
+              >
+                {instructionMessage.text}
+              </p>
+            )}
+          </div>
+        )}
 
         {pauseChange?.color === colorBeforePause && (
           <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">

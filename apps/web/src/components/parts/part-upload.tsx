@@ -25,6 +25,7 @@ import { client, orpc } from "~/orpc/react";
 import { MaterialSelect } from "./material-select";
 import { PartModelViewer } from "./part-model-viewer";
 import { PrintColorEditor } from "./print-color-editor";
+import { useReliefColorAssistant } from "./use-relief-color-assistant";
 
 interface Draft {
   file: File;
@@ -146,6 +147,14 @@ export function PartUpload() {
   const massValid =
     mass !== "" && massGrams >= PART_MASS.min && massGrams <= PART_MASS.max;
 
+  const reliefAssistant = useReliefColorAssistant({
+    mesh: draft?.mesh ?? null,
+    value: colorConfig,
+    onChange: setColorConfig,
+    heightMm: draft?.size?.[2] ?? null,
+    pauseLayer: draft?.project?.pause?.layer ?? null,
+  });
+
   const save = useMutation({
     mutationFn: async (current: Draft) => {
       const upload = await client.part.requestUpload({
@@ -210,8 +219,8 @@ export function PartUpload() {
             .stl · .step · .3mf · до 100 МБ
           </span>
           <span className="max-w-sm text-xs text-muted-foreground">
-            В 3MF с паузой граница «основа → рельеф» и цвет основы подставятся
-            автоматически.
+            Цвета можно описать словами или указать рельеф прямо на 3D-превью —
+            слой перехода подставим автоматически.
           </span>
           <input
             type="file"
@@ -248,6 +257,8 @@ export function PartUpload() {
             colorConfig={colorConfig}
             label={`3D-модель ${draft.file.name}`}
             className="aspect-square"
+            printHeightPickActive={reliefAssistant.pickActive}
+            onPrintHeightPick={reliefAssistant.handleModelPick}
           />
         ) : (
           <FileBox className="size-10 text-muted-foreground" />
@@ -323,6 +334,7 @@ export function PartUpload() {
           onChange={setColorConfig}
           heightMm={draft.size?.[2] ?? null}
           project={draft.project}
+          assistant={reliefAssistant}
         />
 
         <Button
