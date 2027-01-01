@@ -12,11 +12,15 @@ export function PartFileModelViewer({
   colorConfig = null,
   className,
   label,
+  printHeightPickActive = false,
+  onPrintHeightPick,
 }: {
   model: PartModelState;
   colorConfig?: PrintColorConfig | null;
   className?: string;
   label: string;
+  printHeightPickActive?: boolean;
+  onPrintHeightPick?: (heightMm: number) => void;
 }) {
   if (model.mesh) {
     return (
@@ -25,6 +29,8 @@ export function PartFileModelViewer({
         colorConfig={colorConfig}
         label={label}
         className={className}
+        printHeightPickActive={printHeightPickActive}
+        onPrintHeightPick={onPrintHeightPick}
       />
     );
   }

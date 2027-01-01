@@ -10,6 +10,7 @@ import type { ModelMesh } from "~/lib/model-mesh";
 
 export interface ModelViewerHandle {
   setPrintColors(config: PrintColorShaderConfig | null): void;
+  setPrintHeightPicker(handler: ((heightMm: number) => void) | null): void;
   reset(): void;
 }
 
@@ -75,6 +76,7 @@ export function createModelViewer(
     new T.BufferAttribute(meshPrintHeights(mesh), 1),
   );
   geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
 
   const changeHeights = Array.from(
     { length: MAX_LAYER_COLOR_CHANGES },
@@ -234,12 +236,53 @@ if (printColorEnabled > 0.5) {
   controls.addEventListener("change", requestDraw);
   requestDraw();
 
+  let printHeightPicker: ((heightMm: number) => void) | null = null;
+  const raycaster = new T.Raycaster();
+  const pointer = new T.Vector2();
+  let pointerDown: { x: number; y: number } | null = null;
+
+  function handlePointerDown(event: PointerEvent) {
+    pointerDown = { x: event.clientX, y: event.clientY };
+  }
+
+  function handlePointerUp(event: PointerEvent) {
+    const down = pointerDown;
+    pointerDown = null;
+    if (!printHeightPicker || !down) return;
+    const dragX = event.clientX - down.x;
+    const dragY = event.clientY - down.y;
+    if (dragX * dragX + dragY * dragY > 36) return;
+
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObject(model, false)[0];
+    if (!hit) return;
+    const heightMm = hit.point.y + mesh.size[2] / 2;
+    printHeightPicker(Math.min(mesh.size[2], Math.max(0, heightMm)));
+  }
+
+  function handlePointerCancel() {
+    pointerDown = null;
+  }
+
+  canvas.addEventListener("pointerdown", handlePointerDown);
+  canvas.addEventListener("pointerup", handlePointerUp);
+  canvas.addEventListener("pointercancel", handlePointerCancel);
+
   function dispose() {
     if (disposed) return;
     disposed = true;
     cancelAnimationFrame(frame);
     observer.disconnect();
     controls.removeEventListener("change", requestDraw);
+    canvas.removeEventListener("pointerdown", handlePointerDown);
+    canvas.removeEventListener("pointerup", handlePointerUp);
+    canvas.removeEventListener("pointercancel", handlePointerCancel);
     controls.dispose();
     wire?.dispose();
     geometry.dispose();
@@ -254,6 +297,9 @@ if (printColorEnabled > 0.5) {
       if (disposed) return;
       applyPrintColors(config);
       requestDraw();
+    },
+    setPrintHeightPicker(handler) {
+      printHeightPicker = handler;
     },
     reset() {
       if (disposed) return;

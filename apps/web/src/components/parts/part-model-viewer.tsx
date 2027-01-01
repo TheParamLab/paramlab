@@ -15,16 +15,22 @@ export function PartModelViewer({
   colorConfig = null,
   className,
   label = "Интерактивная 3D-модель",
+  printHeightPickActive = false,
+  onPrintHeightPick,
 }: {
   mesh: ModelMesh;
   reveal?: boolean;
   colorConfig?: PrintColorConfig | null;
   className?: string;
   label?: string;
+  printHeightPickActive?: boolean;
+  onPrintHeightPick?: (heightMm: number) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<ModelViewerHandle | null>(null);
   const colorConfigRef = useRef(colorConfig);
+  const printHeightPickActiveRef = useRef(printHeightPickActive);
+  const onPrintHeightPickRef = useRef(onPrintHeightPick);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -33,6 +39,14 @@ export function PartModelViewer({
     colorConfigRef.current = colorConfig;
     viewer.current?.setPrintColors(printColorShaderConfig(colorConfig));
   }, [colorConfig]);
+
+  useEffect(() => {
+    printHeightPickActiveRef.current = printHeightPickActive;
+    onPrintHeightPickRef.current = onPrintHeightPick;
+    viewer.current?.setPrintHeightPicker(
+      printHeightPickActive ? (onPrintHeightPick ?? null) : null,
+    );
+  }, [printHeightPickActive, onPrintHeightPick]);
 
   useEffect(() => {
     const element = canvas.current;
@@ -52,6 +66,11 @@ export function PartModelViewer({
       )
       .then((handle) => {
         if (controller.signal.aborted) return;
+        handle.setPrintHeightPicker(
+          printHeightPickActiveRef.current
+            ? (onPrintHeightPickRef.current ?? null)
+            : null,
+        );
         viewer.current = handle;
         setStatus("ready");
       })
@@ -74,7 +93,12 @@ export function PartModelViewer({
       <canvas
         ref={canvas}
         aria-label={`${label}. Вращайте мышью или пальцем, масштабируйте колесиком или двумя пальцами.`}
-        className="absolute inset-0 size-full cursor-grab touch-none active:cursor-grabbing"
+        className={cn(
+          "absolute inset-0 size-full touch-none",
+          printHeightPickActive
+            ? "cursor-crosshair"
+            : "cursor-grab active:cursor-grabbing",
+        )}
       />
       {status === "ready" && (
         <Button
@@ -87,6 +111,11 @@ export function PartModelViewer({
         >
           <RotateCcw />
         </Button>
+      )}
+      {printHeightPickActive && status === "ready" && (
+        <div className="pointer-events-none absolute inset-x-3 top-3 rounded-lg border bg-background/88 px-3 py-2 text-center text-xs text-muted-foreground shadow-sm backdrop-blur">
+          Кликните по рельефу на модели — границу цвета определим автоматически
+        </div>
       )}
       {status !== "ready" && (
         <div

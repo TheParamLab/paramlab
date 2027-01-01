@@ -69,6 +69,7 @@ import { client, orpc } from "~/orpc/react";
 import { PartModelViewer } from "./part-model-viewer";
 import { PrintColorEditor } from "./print-color-editor";
 import { usePartModel } from "./use-part-model";
+import { useReliefColorAssistant } from "./use-relief-color-assistant";
 
 type Part = RouterOutputs["part"]["byId"];
 type Point = RouterOutputs["deliveryPoint"]["search"]["points"][number];
@@ -207,6 +208,13 @@ export function CheckoutExperience({
       ? ([part.sizeX, part.sizeY, part.sizeZ] as const)
       : null;
   const modelHeightMm = model.mesh?.size[2] ?? size?.[2] ?? null;
+  const reliefAssistant = useReliefColorAssistant({
+    mesh: model.mesh,
+    value: colorConfig,
+    onChange: setColorConfig,
+    heightMm: modelHeightMm,
+    boundaryLocked: Boolean(model.project?.pause),
+  });
   const layerLimit =
     modelHeightMm != null ? maxPrintLayer(modelHeightMm, colorConfig) : 1000;
   const colorConfigValid =
@@ -415,6 +423,8 @@ export function CheckoutExperience({
                   colorConfig={colorConfig}
                   label={`3D-модель детали «${part.name}»`}
                   className="aspect-16/10 border bg-muted"
+                  printHeightPickActive={reliefAssistant.pickActive}
+                  onPrintHeightPick={reliefAssistant.handleModelPick}
                 />
               ) : model.status === "loading" ? (
                 <div className="flex aspect-16/10 items-center justify-center gap-2 rounded-lg border bg-muted/45 text-sm text-muted-foreground">
@@ -507,6 +517,7 @@ export function CheckoutExperience({
                 onChange={setColorConfig}
                 heightMm={modelHeightMm}
                 project={model.project}
+                assistant={reliefAssistant}
               />
 
               <div className="flex flex-col gap-3">
