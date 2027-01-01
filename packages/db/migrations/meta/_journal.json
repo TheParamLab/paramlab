@@ -71,6 +71,20 @@
       "when": 1798577094102,
       "tag": "0009_order_comment_part_colors",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798815604886,
+      "tag": "0010_guard_trip",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798817297306,
+      "tag": "0011_guard_mobile",
+      "breakpoints": true
     }
   ]
 }

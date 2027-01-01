@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useTrips9 } from "./guard-sync";
 
 type Gatt = {
   connect: () => Promise<Gatt>;
@@ -20,6 +21,7 @@ const uuid = "df65a000-4c5c-4372-9ba3-f52442a00410";
 const control =
   "cursor-pointer rounded-xl bg-lab-cyan px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50";
 export function GuardConnect() {
+  const { pull, panel } = useTrips9();
   const generation = useRef(0),
     connection = useRef<Gatt | null>(null);
   const [message, setMessage] = useState(""),
@@ -66,6 +68,7 @@ export function GuardConnect() {
       const reader = await service.getCharacteristic(
         uuid.replace("a000", "a001"),
       );
+      let recent = 0;
       let previous = -1,
         changed = 0;
       while (generation.current === gen && gatt.connected) {
@@ -101,6 +104,18 @@ export function GuardConnect() {
           m & 8 ? `${(data.getUint16(6, true) / 1000).toFixed(2)} В` : "—",
           m & 4 ? `${data.getUint8(12)} км/ч` : "—",
         ]);
+        if (pull.current && Date.now() - recent > 30000) {
+          recent = Date.now();
+          await pull.current(async () => {
+            const attr = await service.getCharacteristic(
+              uuid.replace("a000", "a002"),
+            );
+            const result = await attr.readValue();
+            if (generation.current !== gen) throw Error();
+            return result;
+          });
+          changed = Date.now();
+        }
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
     } catch {
@@ -111,7 +126,7 @@ export function GuardConnect() {
   }
   return (
     <div className="mt-4 rounded-xl border border-lab-border p-4">
-      <h4 className="font-semibold">Guard Connect · 0.6</h4>
+      <h4 className="font-semibold">Guard Connect · 1.0</h4>
       <p className="my-3 text-sm text-lab-muted">
         На стоянке после загрузки удерживайте SW1 и отпустите через 2–4 с для
         Wi-Fi или через 5 с для Bluetooth. В сети Guard-Connect откройте
@@ -145,6 +160,7 @@ export function GuardConnect() {
           );
         })}
       </div>
+      {panel}
     </div>
   );
 }

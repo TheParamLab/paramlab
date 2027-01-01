@@ -1,4 +1,5 @@
 import { auth } from "~/auth/server";
+import { decode9 } from "../../../devices/guard-trip9";
 import { analyze, telemetry } from "./provider";
 
 const last = new Map<string, number>();
@@ -17,7 +18,17 @@ export async function POST(request: Request) {
   if (!session) return reject(401);
   const length = Number(request.headers.get("content-length"));
   if (!length || length > 16384) return reject(413);
-  const data = telemetry(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null);
+  let data: Parameters<typeof analyze>[0] | null = telemetry(body);
+  if (body?.trip9 && body.consent === true) {
+    if (session.user.id !== request.headers.get("X-Guard-Account"))
+      return reject(403);
+    try {
+      data = { trip9: decode9(body.trip9).data };
+    } catch {
+      return reject(400);
+    }
+  }
   if (!data) return reject(400);
   const now = Date.now();
   for (const [id, t] of last) if (now - t > 60000) last.delete(id);
