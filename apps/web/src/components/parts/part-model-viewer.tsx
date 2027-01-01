@@ -24,7 +24,7 @@ export function PartModelViewer({
   className?: string;
   label?: string;
   printHeightPickActive?: boolean;
-  onPrintHeightPick?: (heightMm: number) => void;
+  onPrintHeightPick?: (heightMm: number, faceIndex?: number) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<ModelViewerHandle | null>(null);

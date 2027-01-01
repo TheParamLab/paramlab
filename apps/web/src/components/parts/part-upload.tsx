@@ -152,7 +152,7 @@ export function PartUpload() {
     value: colorConfig,
     onChange: setColorConfig,
     heightMm: draft?.size?.[2] ?? null,
-    boundaryLocked: Boolean(draft?.project?.pause),
+    pauseLayer: draft?.project?.pause?.layer ?? null,
   });
 
   const save = useMutation({

@@ -37,6 +37,28 @@ describe("parsePrintColorInstruction", () => {
     });
   });
 
+  test.each([
+    "основа белая, рельеф красный",
+    "основа — белая, рельеф — красный",
+  ])("keeps the colors in their own clauses: %s", (input) => {
+    expect(parsePrintColorInstruction(input)).toEqual({
+      baseColor: "white",
+      reliefColor: "red",
+      colorCount: 2,
+    });
+  });
+
+  test.each(["сердце", "сердца", "сердечко", "белка", "синтез"])(
+    "does not interpret %s as a color",
+    (word) => {
+      expect(parsePrintColorInstruction(`рельеф ${word} красный`)).toEqual({
+        baseColor: null,
+        reliefColor: "red",
+        colorCount: 1,
+      });
+    },
+  );
+
   test("uses the color order when roles are omitted", () => {
     expect(parsePrintColorInstruction("красный и белый")).toEqual({
       baseColor: "red",
@@ -93,6 +115,49 @@ describe("applyPrintColorInstruction", () => {
       ]);
     }
   });
+
+  test.each(["рельеф не красный, а синий", "основа белая, рельеф не красный"])(
+    "rejects negation without applying any color: %s",
+    (input) => {
+      const config = {
+        baseColor: "gray" as const,
+        layerChanges: [{ layer: 10, color: "black" as const }],
+      };
+      expect(applyPrintColorInstruction(config, input, 10).ok).toBe(false);
+      expect(config.baseColor).toBe("gray");
+      expect(config.layerChanges).toEqual([{ layer: 10, color: "black" }]);
+    },
+  );
+
+  test.each([false, true])(
+    "targets the pause layer (already exists: %s)",
+    (hasPauseChange) => {
+      const result = applyPrintColorInstruction(
+        {
+          baseColor: "gray",
+          layerChanges: [
+            { layer: 5, color: "white" },
+            ...(hasPauseChange ? [{ layer: 10, color: "black" as const }] : []),
+            { layer: 15, color: "blue" },
+          ],
+        },
+        "рельеф красный",
+        null,
+        10,
+      );
+      expect(result).toMatchObject({
+        ok: true,
+        layer: 10,
+        config: {
+          layerChanges: [
+            { layer: 5, color: "white" },
+            { layer: 10, color: "red" },
+            { layer: 15, color: "blue" },
+          ],
+        },
+      });
+    },
+  );
 
   test("asks for a boundary when geometry did not provide one", () => {
     const result = applyPrintColorInstruction(

@@ -213,7 +213,7 @@ export function CheckoutExperience({
     value: colorConfig,
     onChange: setColorConfig,
     heightMm: modelHeightMm,
-    boundaryLocked: Boolean(model.project?.pause),
+    pauseLayer: model.project?.pause?.layer ?? null,
   });
   const layerLimit =
     modelHeightMm != null ? maxPrintLayer(modelHeightMm, colorConfig) : 1000;
