@@ -23,7 +23,7 @@ export function MobilePair({ account }: { account: string }) {
         headers: { "X-Guard-Account": account },
       });
       if (!r.ok) throw Error();
-      if (!revoke) setCode(location.origin + "|" + (await r.json()).token);
+      if (!revoke) setCode(`${location.origin}|${(await r.json()).token}`);
       setStatus(
         revoke
           ? "Ключ отозван"
