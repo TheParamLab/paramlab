@@ -1,11 +1,11 @@
+import { z } from "zod";
+
+const TRIP_BYTES = z.array(z.number().int().min(0).max(255)).length(80);
+
 export function decode9(raw: unknown) {
-  if (
-    !Array.isArray(raw) ||
-    raw.length !== 80 ||
-    !raw.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)
-  )
-    throw Error("Размер сводки");
-  const a = Uint8Array.from(raw),
+  const bytes = TRIP_BYTES.safeParse(raw);
+  if (!bytes.success) throw Error("Размер сводки");
+  const a = Uint8Array.from(bytes.data),
     d = new DataView(a.buffer);
   let crc = 65535;
   for (const byte of a.subarray(0, 78)) {
